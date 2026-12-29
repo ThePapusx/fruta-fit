@@ -9,7 +9,8 @@ import { analizarFoto, prepararFoto, MODELO } from './ia.js';
 import { FUENTES } from './fuentes.js';
 import { VISTA } from './cocina.js';
 import { Clase, pasosEjercicio, pasosCocina, voces, decir, callar } from './clase.js';
-import { cargarProductos, productos, producto, marcasDe } from './productos.js';
+import { cargarProductos, productos, producto, porCodigo, marcasDe } from './productos.js';
+import { Lector, hayCamara, leerFoto, codigoValido } from './barras.js';
 
 /* ---------- Datos guardados en el teléfono ---------- */
 const LLAVE = 'frutafit';
@@ -283,7 +284,7 @@ function vistaPerfil() {
     <p class="nota">En el plan gratuito, Google puede usar las fotos para mejorar sus productos y personas pueden revisarlas. Fotografía solo la comida.</p></section>` : ''}
     <section><h2>Voz de las clases</h2>${voces().length ? `<label>Voz<select id="voz">${voces().slice(0, 30).map((v, i) => `<option value="${esc(v.name)}" ${v.name === S.nombreVoz || !S.nombreVoz && !i ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label><button class="secundario" data-accion="probarvoz">Escuchar</button>` : '<p>Este teléfono no mostró voces en español. Las clases igual tienen todo el texto en pantalla.</p>'}<p class="nota">Son las voces de tu teléfono. En iPhone puedes bajar una más natural en Ajustes, Accesibilidad, en la parte de contenido leído. Busca Voces y luego Español.</p></section>
     <section><h2>Tus datos</h2><div class="apilado"><button class="secundario" data-accion="rehacer" data-tramo="ejercicio">Cambiar mi rutina</button><button class="secundario" data-accion="rehacer" data-tramo="comida">Cambiar mi comida</button><button class="secundario" data-accion="rehacer">Cambiar todas mis respuestas</button>${p.vetados?.length ? `<button class="secundario" data-accion="recuperar">Recuperar ${p.vetados.length === 1 ? 'el ejercicio que quité' : `los ${p.vetados.length} ejercicios que quité`}</button>` : ''}<button class="secundario" data-accion="exportar">Guardar un respaldo</button><label class="secundario archivo">Recuperar un respaldo<input type="file" id="importar" accept="application/json,.json"></label><button class="peligro" data-accion="borrartodo">Borrar todo</button></div><p class="nota">El respaldo no incluye tu clave de Google.</p></section>
-    <section><details class="estudios"><summary><h2>Estudios que usa la app</h2></summary><ul class="fuentes">${FUENTES.map(([t, d, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a><span>${d}</span></li>`).join('')}</ul><p class="nota">Los estudios muestran promedios: tu resultado puede variar. Esta app orienta y no reemplaza a un profesional de salud.</p><p class="nota">Productos envasados: © colaboradores de <a href="https://cl.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licencia ODbL. Al buscar en internet solo se envía lo que escribiste.</p></details></section>`;
+    <section><details class="estudios"><summary><h2>Estudios que usa la app</h2></summary><ul class="fuentes">${FUENTES.map(([t, d, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${t}</a><span>${d}</span></li>`).join('')}</ul><p class="nota">Los estudios muestran promedios: tu resultado puede variar. Ningún profesional ha revisado ni certificado los ejercicios o las comidas: la app orienta y no reemplaza a un profesional de salud.</p><p class="nota">Productos envasados: © colaboradores de <a href="https://cl.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, licencia ODbL. Al buscar en internet solo se envía lo que escribiste o el número del código de barras.</p></details></section>`;
 }
 
 /* ---------- Anotar comida ---------- */
@@ -303,15 +304,17 @@ function abrirHoja(bloque, modo = 'inicio', extra = {}) {
 }
 let claseViva = null;
 const soltarClase = () => { claseViva?.soltar(); claseViva = null; };
+let lector = null;
+const soltarLector = () => { lector?.soltar(); lector = null; };
 function cerrarHoja() {
-  soltarClase();
+  soltarClase(); soltarLector();
   if (!hoja.open) return Promise.resolve();
   $('#aviso').classList.remove('ver'); document.body.append($('#aviso'));
   if (calma()) { hoja.close(); return Promise.resolve(); }
   hoja.classList.add('cierra'); return new Promise(ok => setTimeout(() => { hoja.classList.remove('cierra'); hoja.close(); ok(); }, 230));
 }
 function dibujarHoja(paso = true) {
-  soltarClase();
+  soltarClase(); soltarLector();
   const puedeFoto = persona().edad >= 18; let c = '', titulo = 'Anotar comida', bloques = true;
   if (H.modo === 'inicio') c = `<div class="buscador"><label><input id="buscar" type="search" enterkeyhint="search" value="${esc(H.q)}" autocomplete="off" aria-label="Buscar alimento" placeholder="Milo, Chocapic, marraqueta…"></label></div>
     <div class="chips"><button data-accion="cat" data-cat="" aria-pressed="${!H.cat}">⭐ Lo tuyo</button>${Object.entries(CATEGORIAS).map(([k, [n, i]]) => `<button data-accion="cat" data-cat="${k}" aria-pressed="${H.cat === k}">${i} ${n}</button>`).join('')}</div><div class="resultados"></div>`;
@@ -326,19 +329,47 @@ function dibujarHoja(paso = true) {
     <button class="aprender" data-accion="cocinar">${JUGAR}<span><b>Cómo se cocina</b>Video con voz, ${K.recetaDe(x).length} pasos</span></button>${verMenu ? '' : '<div class="apilado" style="margin-top:14px"><button class="principal" data-accion="comi">Comí esto</button><div class="dos"><button class="secundario" data-accion="cambiar">Cambiar algo</button><button class="secundario" data-accion="otraidea">Otra idea</button></div></div>'}`; }
   if (H.modo === 'clase') { titulo = H.receta ? H.idea.nombre : H.ej.nombre; bloques = false; const pasos = H.receta || H.pasos; c = `<div class="clase" style="--v:${H.color}"></div><ol class="pasos-lista">${pasos.map((x, i) => `<li><button data-accion="irpaso" data-i="${i}"><b>${esc(x.titulo)}${x.minutos > 1 ? ` <em>${x.minutos} min</em>` : ''}</b><span>${esc(x.texto)}</span></button></li>`).join('')}</ol>${H.receta ? '<button class="secundario ancho" data-accion="volveridea">Volver al plato</button>' : ''}`; }
   if (H.modo === 'manual') { titulo = 'Calorías a mano'; c = `<form id="manual"><label>¿Qué comiste?<input name="nombre" maxlength="80"></label><div class="dos">${[['kcal', 'Calorías'], ['p', 'Proteína (g)'], ['c', 'Carbohidratos (g)'], ['g', 'Grasas (g)']].map(([k, t]) => `<label>${t}<input name="${k}" inputmode="decimal"></label>`).join('')}</div><p class="error" role="alert"></p><button class="principal ancho">Sumar a mi plato</button></form>`; }
-  if (H.modo === 'crear') { titulo = 'Crear alimento'; c = `<form id="crear"><p class="nota">Copia la columna de 100 g o 100 ml de la etiqueta. Queda guardado para la próxima vez.</p><label>Nombre<input name="nombre" maxlength="60" value="${esc(H.q)}"></label><div class="dos">${[['kcal', 'Calorías'], ['p', 'Proteína (g)'], ['c', 'Carbohidratos (g)'], ['g', 'Grasas (g)'], ['porcion', 'Una porción (g o ml)']].map(([k, t]) => `<label>${t}<input name="${k}" inputmode="decimal"></label>`).join('')}</div><p class="error" role="alert"></p><button class="principal ancho">Guardar alimento</button></form>`; }
-  if (H.modo === 'codigo') { titulo = 'Código de barras'; c = `<form id="codigo"><p class="nota">Escribe los números que están bajo las barras. En Chile casi siempre parten con 780.</p><label>Código<input name="codigo" inputmode="numeric" maxlength="14" autocomplete="off"></label><p class="error" role="alert">${esc(H.error || '')}</p><button class="principal ancho" ${H.cargando ? 'disabled' : ''}>${H.cargando ? 'Buscando…' : 'Buscar producto'}</button></form>`; }
+  if (H.modo === 'crear') { titulo = 'Crear alimento'; c = `<form id="crear"><p class="nota">Copia la columna de 100 g o 100 ml de la etiqueta. ${H.codigo ? 'La próxima vez bastará con escanear su código.' : 'Queda guardado para la próxima vez.'}</p><label>Nombre<input name="nombre" maxlength="60" value="${esc(H.q)}"></label><div class="dos">${[['kcal', 'Calorías'], ['p', 'Proteína (g)'], ['c', 'Carbohidratos (g)'], ['g', 'Grasas (g)'], ['porcion', 'Una porción (g o ml)']].map(([k, t]) => `<label>${t}<input name="${k}" inputmode="decimal"></label>`).join('')}</div><p class="error" role="alert"></p><button class="principal ancho">Guardar alimento</button></form>`; }
+  if (H.modo === 'codigo') { titulo = 'Código de barras'; const mirando = hayCamara() && !H.cargando && !H.error;
+    c = `${mirando ? `<div class="lector"><video playsinline muted aria-label="Cámara"></video><i aria-hidden="true"></i><div class="ayudas"><button data-accion="acercar" aria-pressed="false" hidden>🔍 Acercar</button><button data-accion="linterna" aria-pressed="false" hidden>🔦 Luz</button></div></div><p class="nota guia-camara" role="status">Abriendo la cámara…</p>` : ''}
+      ${H.cargando ? `<p class="nota" role="status">Buscando el producto ${esc(H.codigo)}…</p>` : ''}${H.error ? `<p class="error" role="alert">${esc(H.error)}</p><div class="apilado">${H.codigo ? '<button class="principal" data-accion="crearcodigo">Crearlo con su etiqueta</button>' : ''}${hayCamara() ? `<button class="secundario" data-accion="codigo">${H.codigo ? 'Escanear otra vez' : 'Abrir la cámara'}</button>` : ''}</div>` : ''}
+      <label class="secundario ancho archivo">🖼️ Usar una foto del código<input type="file" accept="image/*" data-fotocodigo ${H.cargando ? 'disabled' : ''}></label>
+      <form id="codigo"><label>O escribe los números bajo las barras<input name="codigo" inputmode="numeric" maxlength="20" autocomplete="off" value="${esc(H.codigo || '')}" placeholder="780…"></label><button class="secundario ancho" ${H.cargando ? 'disabled' : ''}>${H.cargando ? 'Buscando…' : 'Buscar producto'}</button></form>`; }
   if (H.modo === 'foto') { titulo = 'Foto de tu plato'; c = `<img class="foto ${H.cargando ? 'mira' : ''}" src="${H.foto}" alt="Foto de tu comida"><label>¿Qué es? Ayuda a que calcule mejor<input id="nota" value="${esc(H.nota)}" maxlength="200" placeholder="Arroz con pollo, una cucharada de aceite"></label><p class="error" role="alert">${esc(H.error || '')}</p><button class="principal ancho" data-accion="analizar" ${H.cargando ? 'disabled' : ''}>${H.cargando ? 'Mirando tu plato…' : 'Calcular'}</button>`; }
   const aviso = $('#aviso'); if (hoja.contains(aviso)) document.body.append(aviso);
   hoja.innerHTML = `<header><h2>${titulo}</h2><button class="quitar" data-accion="cerrar" aria-label="Cerrar">×</button></header>
     ${bloques ? `<div class="bloques">${Object.entries(K.BLOQUES).map(([id, n]) => `<button data-b="${id}" data-accion="bloque" data-bloque="${id}" aria-pressed="${id === H.bloque}"><i aria-hidden="true">${EMOJI[id]}</i>${n}</button>`).join('')}</div>` : ''}
     <div class="cuerpo ${paso ? 'paso' : ''}">${c}${!['inicio', 'plato', 'idea', 'clase'].includes(H.modo) ? '<button class="texto ancho" data-accion="volver">Volver</button>' : ''}</div><div id="pie-hoja"></div>`;
-  if (H.modo === 'inicio') resultados(puedeFoto); if (H.modo === 'clase') montarClase(); bandeja();
+  if (H.modo === 'inicio') resultados(puedeFoto); if (H.modo === 'clase') montarClase(); if (H.modo === 'codigo') montarLector(); bandeja();
 }
 function montarClase() {
   const pasos = H.receta ? pasosCocina(H.receta, getComputedStyle(document.documentElement).getPropertyValue(`--${H.bloque}`).trim() || '#FFB703') : H.pasos, marcar = () => $$('.pasos-lista button').forEach((b, i) => b.toggleAttribute('aria-current', i === claseViva?.i));
   claseViva = new Clase($('.clase'), pasos, { voz: S.voz, nombreVoz: S.nombreVoz, alCambiarVoz: v => { S.voz = v; guardar(); }, alTerminar: () => H.receta ? ACCIONES.volveridea() : cerrarHoja() });
   const ir = claseViva.ir.bind(claseViva); claseViva.ir = (i, x) => { ir(i, x); marcar(); }; marcar();
+}
+function montarLector() {
+  const v = $('.lector video'), este = H; if (!v) return;
+  lector = new Lector(v, {
+    alListo() { $('.lector').classList.add('viva'); $('.guia-camara').textContent = 'Pon las barras dentro del marco. Si se ve borroso, aleja un poco el teléfono.'; $('[data-accion=linterna]').hidden = !lector.puede.torch; $('[data-accion=acercar]').hidden = !(lector.puede.zoom?.max >= 2); },
+    alFallar(m) { if (H !== este || este.modo !== 'codigo') return; este.error = m; este.codigo = ''; dibujarHoja(false); },
+    alLeer(c) { if (H === este && hoja.open) buscarBarras(c); },
+  });
+}
+// Busca primero en tus alimentos y en la lista de la app. Solo usa internet si no está ahí.
+async function buscarBarras(texto) {
+  const este = H, c = este.codigo = String(texto).replace(/\D/g, ''), sigue = () => H === este && hoja.open && este.modo === 'codigo';
+  este.error = ''; este.cargando = true; dibujarHoja(false);
+  try {
+    await cargarProductos(); let a = porCodigo(c, S.propios);
+    if (!a) {
+      if (!/^\d{8,14}$/.test(c)) { este.codigo = ''; throw new Error('El código tiene entre 8 y 14 números.'); }
+      if (c.length > 8 && !codigoValido(c)) { este.codigo = ''; throw new Error('Hay un número equivocado en ese código. Revísalo y prueba otra vez.'); }
+      if (c.length === 13 && c[0] === '2') { este.codigo = ''; throw new Error('Ese código lo pone el supermercado, por ejemplo al pesar fiambre o queso. Busca el alimento por su nombre.'); }
+      a = await buscarCodigo(c);
+    }
+    if (sigue()) { este.linea = [a]; este.lineaDe = null; este.id = a.id; este.gramos = a.porcion; este.modo = 'ficha'; este.cargando = false; dibujarHoja(); }
+  } catch (x) { este.error = x.message; }
+  este.cargando = false; if (sigue()) dibujarHoja(false);
 }
 function abrirClase(extra, bloque) {
   if (hoja.open) { Object.assign(H, extra, { modo: 'clase' }); hoja.className = ''; dibujarHoja(); } else abrirHoja(bloque, 'clase', extra);
@@ -407,7 +438,11 @@ const ACCIONES = {
   olvidar() { S.propios = S.propios.filter(a => a.id !== H.id); S.recientes = S.recientes.filter(i => i !== H.id); guardar(); H.modo = 'inicio'; dibujarHoja(); },
   verplato() { H.modo = 'plato'; dibujarHoja(); }, anotar() { if (H.plato.length) agregar(H.plato); },
   ajusta(b) { const i = +b.dataset.i, d = +b.dataset.d, x = H.plato[i]; if (!d) H.plato.splice(i, 1); else { const g = x.gramos + d * Math.max(5, Math.round((x.porcion || 50) / 2)); if (g <= 0) H.plato.splice(i, 1); else H.plato[i] = conGramos(x, g); } if (!H.plato.length) H.modo = 'inicio'; const y = $('#hoja .cuerpo').scrollTop; dibujarHoja(false); $('#hoja .cuerpo').scrollTop = y; },
-  manual() { H.modo = 'manual'; dibujarHoja(); }, crear() { H.modo = 'crear'; dibujarHoja(); }, codigo() { H.modo = 'codigo'; H.error = ''; dibujarHoja(); }, volver() { H.modo = 'inicio'; H.error = ''; hoja.className = ''; dibujarHoja(); },
+  manual() { H.modo = 'manual'; dibujarHoja(); }, crear() { H.modo = 'crear'; H.codigo = ''; dibujarHoja(); }, codigo() { H.modo = 'codigo'; H.error = ''; H.codigo = ''; dibujarHoja(); },
+  crearcodigo() { H.modo = 'crear'; H.q = ''; H.error = ''; dibujarHoja(); },
+  async linterna(b) { const l = b.getAttribute('aria-pressed') !== 'true'; if (await lector?.ajustar({ torch: l })) b.setAttribute('aria-pressed', l); },
+  async acercar(b) { const l = b.getAttribute('aria-pressed') !== 'true'; if (await lector?.ajustar({ zoom: l ? 2 : Math.max(1, lector.puede.zoom.min) })) b.setAttribute('aria-pressed', l); },
+  volver() { H.modo = 'inicio'; H.error = ''; hoja.className = ''; dibujarHoja(); },
   sinclave() { avisar('Para usar fotos, agrega tu clave gratuita de Google en Perfil.'); },
   async enlinea() {
     const este = H, q = H.q.trim(); este.cargando = true; este.error = ''; resultados();
@@ -476,6 +511,11 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target;
   if ('foto' in t.dataset && t.files[0]) { try { H.foto = await prepararFoto(t.files[0]); H.modo = 'foto'; H.nota = ''; H.error = ''; dibujarHoja(); } catch { avisar('No se pudo abrir esa foto. Prueba con otra.'); } }
+  if ('fotocodigo' in t.dataset && t.files[0]) {
+    const este = H, foto = t.files[0]; este.error = ''; este.codigo = ''; este.cargando = true; dibujarHoja(false);
+    const c = await leerFoto(foto).catch(() => null); este.cargando = false; if (H !== este || !hoja.open || este.modo !== 'codigo') return;
+    if (c) buscarBarras(c); else { este.error = 'No se distinguen las barras en esa foto. Prueba con más luz y el código derecho, o escribe los números.'; dibujarHoja(false); }
+  }
   if (t.dataset.gramos) { const i = +t.dataset.gramos, g = numero(t.value); if (g > 0 && g <= 3000) H.plato[i] = conGramos(H.plato[i], g); dibujarHoja(false); }
   if (t.dataset.serie) marcarSerie(t);
   if (t.id === 'voz') { S.nombreVoz = t.value; guardar(); ACCIONES.probarvoz(); }
@@ -504,13 +544,10 @@ document.addEventListener('submit', e => {
   if (f.id === 'crear') {
     const k = numero(v.kcal), por = numero(v.porcion) || 100, p = n1(v.p), c = n1(v.c), g = n1(v.g), error = !v.nombre.trim() ? 'Escribe el nombre.' : !(k >= 0 && k <= 905) ? 'Escribe las calorías por 100 g: entre 0 y 905.' : p + c + g > 105 ? 'Los gramos suman más de 100. Revisa que sea la columna de 100 g.' : !(por > 0 && por <= 3000) ? 'Revisa los gramos de la porción.' : '';
     if (error) return void (f.querySelector('.error').textContent = error);
-    const a = { id: `p-${Date.now()}`, nombre: v.nombre.trim(), kcal: k, p, c, g, porcion: Math.round(por), medida: '1 porción', icono: buscarEn(CATALOGO, v.nombre, 1)[0]?.icono || '⭐', cat: 'propio', propio: true };
+    const a = { id: `p-${Date.now()}`, nombre: v.nombre.trim(), kcal: k, p, c, g, porcion: Math.round(por), medida: '1 porción', icono: buscarEn(CATALOGO, v.nombre, 1)[0]?.icono || '⭐', cat: 'propio', propio: true, ...(H.codigo ? { codigo: H.codigo } : {}) };
     S.propios.unshift(a); guardar(); H.id = a.id; H.gramos = a.porcion; H.modo = 'ficha'; dibujarHoja();
   }
-  if (f.id === 'codigo') {
-    const este = H; este.cargando = true; este.error = ''; const b = f.querySelector('.principal'); b.disabled = true; b.textContent = 'Buscando…';
-    cargarProductos().then(() => producto('w-' + v.codigo.replace(/\D/g, '')) || buscarCodigo(v.codigo)).then(a => { este.linea = [a]; este.lineaDe = null; este.id = a.id; este.gramos = a.porcion; if (este.modo === 'codigo') este.modo = 'ficha'; }).catch(x => { este.error = x.message; }).finally(() => { este.cargando = false; if (H === este && hoja.open && ['codigo', 'ficha'].includes(este.modo)) dibujarHoja(); });
-  }
+  if (f.id === 'codigo') buscarBarras(v.codigo);
   if (f.id === 'manual') { const k = numero(v.kcal); if (!v.nombre.trim() || !(k > 0 && k <= 5000)) return void (f.querySelector('.error').textContent = 'Escribe el nombre y las calorías.'); H.plato.push({ nombre: v.nombre.trim(), icono: buscarEn(CATALOGO, v.nombre, 1)[0]?.icono || '🍽️', kcal: Math.round(k), p: n1(v.p), c: n1(v.c), g: n1(v.g) }); H.modo = 'plato'; dibujarHoja(); }
 });
 
@@ -527,6 +564,8 @@ function dibujar(entrar = '') {
 }
 // Si la app quedó abierta desde ayer, empieza una fruta nueva.
 function revisarFecha() { const f = fechaDe(); if (f === hoy) return false; hoy = f; previo = null; verDia = null; return true; }
+// La cámara se apaga al salir de la app y se abre otra vez al volver.
+document.addEventListener('visibilitychange', () => { if (document.hidden) soltarLector(); else if (hoja.open && H?.modo === 'codigo' && !lector && !H.cargando && !H.error) dibujarHoja(false); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && revisarFecha() && !hoja.open && !editando) dibujar(); });
 dibujar();
 setTimeout(cargarProductos, 1500);

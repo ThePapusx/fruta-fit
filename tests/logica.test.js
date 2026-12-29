@@ -5,7 +5,9 @@ import * as K from '../js/comidas.js';
 import * as X from '../js/ejercicios.js';
 import { CATALOGO, CATEGORIAS, buscarEn, buscarPartes } from '../js/alimentos.js';
 import { readFileSync } from 'node:fs';
-import { leerProductos, marcasDe } from '../js/productos.js';
+import { leerProductos, marcasDe, porCodigo } from '../js/productos.js';
+import { codigoValido, leerImagen, ganador } from '../js/barras.js';
+import { dibujar as dibujarCodigo, rng } from './dibujar-codigo.mjs';
 import { leerProducto } from '../js/enlinea.js';
 import { ESCENAS, VISTA } from '../js/cocina.js';
 import { guiaDe } from '../js/guias.js';
@@ -148,6 +150,15 @@ test('productos chilenos: muchas marcas, valores posibles y códigos únicos', (
   assert.ok(l.length > 8000); assert.equal(new Set(l.map(a => a.id)).size, l.length);
   for (const a of l) assert.ok([a.kcal, a.p, a.c, a.g].every(x => Number.isFinite(x) && x >= 0) && a.kcal <= 905 && a.porcion >= 3 && a.nombre && a.icono && !/[<>]/.test(a.nombre), JSON.stringify(a));
   const m = marcasDe(buscarEn(l, 'paté', 400)).map(x => x[0]); for (const x of ['PF', 'San Jorge', 'La Preferida', 'Receta del Abuelo', 'La Crianza']) assert.ok(m.includes(x), x);
+});
+test('lector de códigos: lee girado, con ruido y algo borroso, y no inventa', () => {
+  const r = rng(3), angulos = [0, 90, 45, 135, 22, 112, 67, 157];
+  for (const c of ['7802215505140', '7613034638243', '5011013100132', '0012345678905', '96385074']) for (const giro of [0, 13, 90, 180, 250]) {
+    const { d, w, h } = dibujarCodigo(c, { mod: 3, blur: 1.2, ruido: 6, giro, r, w: 480, h: 420 }); assert.equal(ganador(leerImagen(d, w, h, angulos), 2), c, `${c} girado ${giro}`);
+  }
+  const n = Uint8Array.from({ length: 300 * 300 }, () => r() * 255); assert.equal(ganador(leerImagen(n, 300, 300, angulos), 1), null);
+  assert.ok(codigoValido('7802215505140')); assert.ok(!codigoValido('7802215505141')); assert.ok(!codigoValido('78022'));
+  assert.equal(porCodigo('012345678905', [{ id: 'p-1', codigo: '0012345678905' }]).id, 'p-1'); assert.equal(porCodigo('7802215505140', []), undefined);
 });
 test('la app sin conexión guarda todos sus archivos', async () => {
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), { readdirSync } = await import('node:fs');

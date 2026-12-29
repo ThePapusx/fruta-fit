@@ -1,5 +1,5 @@
 // Busca productos envasados en Open Food Facts, una base libre y gratuita (licencia ODbL).
-// Solo se envía la palabra buscada o el código de barras, y solo cuando la persona toca Buscar.
+// Solo se envía la palabra buscada o el código de barras, y solo cuando la persona toca Buscar o escanea un producto que no está en la app.
 const BUSCADOR = 'https://search.openfoodfacts.org/search', PRODUCTO = 'https://world.openfoodfacts.org/api/v2/product/';
 const CAMPOS = 'code,product_name,brands,quantity,serving_quantity,nutriments';
 
