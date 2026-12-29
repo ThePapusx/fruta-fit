@@ -1,0 +1,2 @@
+{ "name": "Fruta Fit", "short_name": "Fruta Fit", "lang": "es-CL", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#FBE3DF", "theme_color": "#17372B",
+  "icons": [{ "src": "iconos/icono-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" }] }

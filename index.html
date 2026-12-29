@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fruta Fit</title>
+<meta name="description" content="Tu comida y tu rutina, una fruta a la vez.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://search.openfoodfacts.org https://world.openfoodfacts.org; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="theme-color" content="#2A1533">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fruta Fit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<link rel="icon" href="iconos/icono-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="app"></main>
+<nav id="tabs" aria-label="Secciones" hidden><i class="marca" aria-hidden="true"></i>
+<button data-tab="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-2-8-2-8 5 0 5 3.500 9 6 9 1 0 1.200-.6 2-.6s1 .6 2 .6c2.500 0 6-4 6-9 0-7-6-7-8-5Zm0 0c0-2 .6-3.600 2.200-4.800"/></svg>Hoy</button>
+<button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5c0 3 6 3 6 0V3M17 21v-8M17 13c-4 0-3.500-10 0-10s4 10 0 10Z"/></svg>Comer</button>
+<button data-accion="agregar" class="mas" aria-label="Anotar comida"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button data-tab="rutina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12h8M6 7v10M3.500 9.500v5M18 7v10M20.500 9.500v5"/></svg>Rutina</button>
+<button data-tab="perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 21c.5-4.500 3.500-6 7.500-6s7 1.500 7.500 6"/></svg>Perfil</button></nav>
+<dialog id="hoja" aria-label="Anotar comida"></dialog>
+<div id="descanso" role="timer" hidden></div>
+<div id="aviso" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
