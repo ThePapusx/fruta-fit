@@ -1,4 +1,15 @@
-# Cambios de la versión 4
+# Cambios de Fruta Fit
+
+## Versión 4.1
+
+- Nueva opción: **Recomposición, bajar grasa y ganar músculo**.
+- El gasto ya no sube por entrenar unos días, y para bajar se restan hasta 500 kcal (antes, 300).
+- Más proteína: 1,6 g por kilo de tu peso, y 1,7 en recomposición, si entrenas.
+- Puedes poner tu propia meta de calorías y proteína en Perfil.
+- Las ideas de comida se acercan más a tu proteína.
+- "2.100" se entiende como dos mil cien.
+
+# Versión 4
 
 Reemplaza a la versión 3 desde el 31-12-2026.
 

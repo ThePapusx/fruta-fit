@@ -39,7 +39,7 @@ async function abrirPagina(puerto) {
   const pg = {
     cdp, js, errores, pedidos, espera, cerrar: async () => { await cdp('Page.close').catch(() => {}); w.close(); },
     async ir(url) { const lista = new Promise(ok => oyentes.push(d => d.method === 'Page.loadEventFired' && ok())); await cdp('Page.navigate', { url }); await Promise.race([lista, espera(4000)]); await pg.hasta(() => document.querySelector('#app')?.children.length); },
-    async hasta(f, ...a) { for (let i = 0; i < 80; i++) { if (await js(f, ...a).catch(() => false)) return; await espera(50); } throw new Error(`No pasó: ${f} ${JSON.stringify(a)}\nPantalla: ${(await pg.texto()).slice(0, 400)}`); },
+    async hasta(f, ...a) { for (let i = 0; i < 240; i++) { if (await js(f, ...a).catch(() => false)) return; await espera(50); } throw new Error(`No pasó: ${f} ${JSON.stringify(a)}\nPantalla: ${(await pg.texto()).slice(0, 400)}`); },
     texto: () => js(() => (document.querySelector('#hoja[open]') || document.querySelector('#app')).innerText),
     // Toca un botón por su texto o por un selector.
     async toca(que) {

@@ -1,5 +1,5 @@
 // Permite abrir la app sin internet: usa la red si hay, y si no, la última copia guardada.
-const CACHE = 'fruta-fit-5';
+const CACHE = 'fruta-fit-6';
 const ARCHIVOS = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'iconos/icono-180.png', 'iconos/icono-512.png', 'datos/productos-cl.txt', ...['alimentos', 'app', 'barras', 'calculos', 'clase', 'cocina', 'comidas', 'datos', 'ejercicios', 'enlinea', 'figura', 'frutas', 'fuentes', 'guias', 'ia', 'ojo', 'ojo-hilo', 'productos', 'progreso', 'recetas', 'restricciones', 'seguridad', 'texto'].map(n => `js/${n}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('fruta-fit-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));

@@ -1,7 +1,7 @@
 // Cálculos de energía y macros. Sin pantallas: solo matemáticas, fáciles de probar.
 // Todo es una estimación para adultos sanos. Qué respalda cada número: EVIDENCIA_CIENTIFICA.md
 // (*) = decisión de la app, pendiente de revisión profesional.
-import { evaluarPerfil, LIMITE_CAMBIO } from './seguridad.js';
+import { evaluarPerfil, LIMITE_BAJAR, LIMITE_CAMBIO } from './seguridad.js';
 
 export const redondear = (n, a = 10) => Math.round(n / a) * a;
 
@@ -11,6 +11,9 @@ export function leerNumero(v) {
   if (t.includes('.') && t.includes(',')) t = t.replace(/\./g, '');
   return Number(t.replace(',', '.'));
 }
+
+// Para calorías: en Chile "2.100" es dos mil cien.
+export const leerCalorias = v => leerNumero(/^\s*\d{1,3}(\.\d{3})+\s*$/.test(v) ? v.replace(/\./g, '') : v);
 
 // Lee AAAA-MM-DD. Rechaza fechas que no existen, como el 31 de febrero.
 export function fechaValida(f) {
@@ -42,23 +45,23 @@ const EER = {
 };
 // Pasar de "cómo es tu día" a un nivel es una aproximación de la app (*): el propio informe dice que no existe
 // una herramienta confiable para clasificar a una persona. El nivel "muy activo" nunca se asigna solo.
-export function nivelActividad(movimiento, dias = 0) {
-  return Math.min(2, { sentado: 0, medio: 1, activo: 2 }[movimiento] + (dias >= 3 ? 1 : 0));
-}
+// Entrenar fuerza unos días NO sube de nivel: "poco activo" equivale a caminar además 60 a 80 minutos todos los días.
+export const nivelActividad = movimiento => ({ sentado: 0, medio: 1, activo: 2 })[movimiento];
 export function energiaMantenimiento(p) {
-  const n = nivelActividad(p.movimiento, p.dias?.length || 0);
+  const n = nivelActividad(p.movimiento);
   const f = ([k, e, a, w]) => k - e * p.edad + a * p.altura + w * p.peso;
   return p.genero === 'otro' ? (f(EER.hombre[n]) + f(EER.mujer[n])) / 2 : f(EER[p.genero][n]);
 }
 
-// factor: cuánto cambia la energía (*). prot: gramos por kg cuando se entrena fuerza.
+// factor: cuánto cambia la energía (*), siempre dentro de los límites de seguridad.js. prot: gramos por kg cuando se entrena fuerza.
 export const OBJETIVOS = {
+  recomposicion: { nombre: 'Recomposición: bajar grasa y ganar músculo', desc: 'Menos comida, más proteína y entrenamiento de fuerza.', factor: .8, prot: 1.7, corto: 'bajar grasa y ganar músculo' },
   mantener: { nombre: 'Mantenerme y comer mejor', desc: 'La energía que se estima para tu día.', factor: 1, prot: 1.2 },
   musculo: { nombre: 'Ganar músculo', desc: 'Algo más de comida y proteína. Necesita entrenamiento de fuerza.', factor: 1.08, prot: 1.6 },
-  definir: { nombre: 'Ganar fuerza sin cambiar mi peso', desc: 'La misma energía, con más proteína y entrenamiento.', factor: 1, prot: 1.6 },
+  definir: { nombre: 'Ganar músculo sin cambiar mi peso', desc: 'La misma energía, con más proteína y entrenamiento.', factor: 1, prot: 1.6 },
   subir: { nombre: 'Subir un poco de peso', desc: 'Un aumento suave, sin comer a la fuerza.', factor: 1.05, prot: 1.4 },
   relleno: { nombre: 'Subir de peso de a poco', desc: 'Un poco más de comida, de forma pareja.', factor: 1.1, prot: 1.6 },
-  bajar: { nombre: 'Bajar de a poco', desc: 'Una reducción chica y sin apuro.', factor: .9, prot: 1.6 },
+  bajar: { nombre: 'Bajar de peso', desc: 'Una reducción moderada, sin apuro.', factor: .8, prot: 1.6 },
 };
 
 // Qué objetivos se ofrecen. El IMC solo se usa para no ofrecer "bajar" donde no corresponde: no describe la salud de nadie.
@@ -66,23 +69,38 @@ export function opcionesObjetivo(p) {
   if (!evaluarPerfil(p).metas) return [];
   const imc = calcularIMC(p.peso, p.altura);
   if (imc < 18.5) return ['mantener', 'subir', 'relleno', 'musculo'];
-  return ['mantener', 'musculo', 'definir', ...(imc < 25 ? ['subir', 'relleno'] : ['bajar'])];
+  if (imc < 22) return ['mantener', 'musculo', 'definir', 'subir', 'relleno'];
+  return imc < 25 ? ['recomposicion', 'definir', 'musculo', 'mantener', 'subir', 'relleno'] : ['recomposicion', 'bajar', 'definir', 'musculo', 'mantener'];
 }
+
+// Hasta dónde puede llegar una meta escrita por la persona (por ejemplo, la que le dio su nutricionista).
+export function limitesPropios(p) {
+  const imc = calcularIMC(p.peso, p.altura), gasto = energiaMantenimiento(p), base = pesoProteina(p), piso = p.genero === 'mujer' ? 1200 : 1500;
+  const min = imc >= LIMITE_BAJAR.imc ? Math.max(piso, gastoReposo(p)) : gasto * (1 - LIMITE_CAMBIO.parte);
+  return { min: Math.ceil(min / 10) * 10, max: Math.min(4500, redondear(gasto * 1.25)), pMin: Math.ceil(base * .8), pMax: Math.floor(base * 2.2) };
+}
+export function metaPropiaValida(p, m) {
+  if (!m || !Number.isFinite(m.kcal) || !Number.isFinite(m.p)) return false; const l = limitesPropios(p);
+  return m.kcal >= l.min && m.kcal <= l.max && m.p >= l.pMin && m.p <= l.pMax && m.p * 4 <= m.kcal * .4;
+}
+// Los estudios usan el peso real. Con IMC sobre 30 se deja en ese punto, para no exagerar (*).
+const pesoProteina = p => Math.min(p.peso, 30 * (p.altura / 100) ** 2);
 
 // Devuelve null cuando la app no debe calcular una meta. Quien la usa tiene que manejar ese caso.
 export function calcularMetas(p) {
   if (!evaluarPerfil(p).metas) return null;
   // Un objetivo guardado que ya no corresponde se trata como mantener.
-  const id = opcionesObjetivo(p).includes(p.objetivo) ? p.objetivo : 'mantener', obj = OBJETIVOS[id];
-  const mantenimiento = energiaMantenimiento(p), tope = Math.min(mantenimiento * LIMITE_CAMBIO.parte, LIMITE_CAMBIO.kcal);
-  const cambio = Math.max(-tope, Math.min(tope, mantenimiento * (obj.factor - 1))), kcal = redondear(mantenimiento + cambio);
-  // Controles de coherencia (*). Si algo no calza, no se muestra ninguna meta.
-  if (!(kcal >= 1200 && kcal <= 4500) || kcal < gastoReposo(p) * 1.1) return null;
-  // Con más peso, la proteína se calcula sobre un peso de referencia (IMC 25). Sin fuerza no hace falta tanta.
-  const pesoRef = Math.min(p.peso, 25 * (p.altura / 100) ** 2), entrena = p.ejercicio !== false && p.dias?.length;
-  const pr = Math.round(Math.min(pesoRef * (entrena ? obj.prot : Math.min(obj.prot, 1.2)), kcal * .35 / 4));
+  const id = opcionesObjetivo(p).includes(p.objetivo) ? p.objetivo : 'mantener', obj = OBJETIVOS[id], reposo = gastoReposo(p);
+  const mantenimiento = energiaMantenimiento(p), l = obj.factor < 1 && calcularIMC(p.peso, p.altura) >= LIMITE_BAJAR.imc ? LIMITE_BAJAR : LIMITE_CAMBIO, tope = Math.min(mantenimiento * l.parte, l.kcal);
+  const cambio = Math.max(-tope, Math.min(tope, mantenimiento * (obj.factor - 1))), entrena = p.ejercicio !== false && p.dias?.length;
+  // Nunca queda cerca del reposo: ahí se rebaja menos.
+  const estimada = redondear(Math.max(mantenimiento + cambio, Math.min(mantenimiento, reposo * 1.1))), propia = metaPropiaValida(p, p.metaPropia);
+  const kcal = propia ? Math.round(p.metaPropia.kcal) : estimada;
+  // Control de coherencia (*). Si algo no calza, no se muestra ninguna meta.
+  if (!(kcal >= 1200 && kcal <= 4500) || estimada < reposo) return null;
+  const protEstimada = Math.round(Math.min(pesoProteina(p) * (entrena ? obj.prot : Math.min(obj.prot, 1.2)), kcal * .35 / 4)), pr = propia ? Math.round(p.metaPropia.p) : protEstimada;
   const g = Math.round(kcal * .28 / 9), c = Math.round((kcal - pr * 4 - g * 9) / 4);
-  return { kcal, desde: redondear(kcal * .9, 50), hasta: redondear(kcal * 1.1, 50), p: pr, c, g, mantenimiento: redondear(mantenimiento), objetivo: id };
+  return { kcal, p: pr, c, g, mantenimiento: redondear(mantenimiento), cambio: kcal - redondear(mantenimiento), objetivo: id, propia, estimada, protEstimada };
 }
 
 export const sumar = lista => lista.reduce((t, x) => {

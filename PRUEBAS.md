@@ -7,8 +7,8 @@ Todos los perfiles son ficticios. Ninguna prueba envía datos a internet.
 
 | Grupo | Comando | Resultado |
 |---|---|---|
-| Lógica, datos e IA de fotos | `npm test` | **69 de 69** |
-| Interfaz en navegador | `npm run test:interfaz` | **31 de 31** |
+| Lógica, datos e IA de fotos | `npm test` | **72 de 72** |
+| Interfaz en navegador | `npm run test:interfaz` | **32 de 32** |
 
 Las de interfaz usan el Edge o Chrome del computador con un perfil temporal, sin instalar nada. Fallan también si aparece un error en la consola o una conexión que nadie pidió.
 

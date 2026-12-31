@@ -33,7 +33,7 @@ Cada problema se reprodujo o se leyó en el código **antes** de corregirlo. La 
 | Id | Problema | Cómo se comprobó | Estado |
 |---|---|---|---|
 | A1 | El gasto diario salía muy bajo. Multiplicador 1,2 sin fuente. Hombre de 70 kg, 175 cm, 30 años, sentado: la app daba 1.980 kcal y la ecuación de 2023, 2.553. Con "bajar" quedaba en 1.680, casi igual al reposo (1.649). | Ejecutado | Corregido: ecuaciones de 2023 |
-| A2 | La única protección de la meta era no bajar del gasto en reposo. | Lectura de `calcularMetas()` | Corregido: tope de 10 % o 300 kcal, más dos controles |
+| A2 | La única protección de la meta era no bajar del gasto en reposo. | Lectura de `calcularMetas()` | Corregido: topes según el caso, y nunca cerca del reposo |
 | A3 | Menores de 14 a 17 años recibían metas de calorías, objetivos de peso y ajustes. | Lectura | Corregido: sin metas ni números |
 | A4 | Ajuste automático de ±150 kcal según el peso, sin fuente para esa cifra. | Lectura de `sugerirAjuste()` | Desactivado |
 | A5 | La IA recibía "Eres nutricionista en Chile" y calculaba ella misma calorías y nutrientes. | Lectura de `ia.js` | Corregido: la IA nueva funciona en el teléfono y solo propone nombres |
@@ -47,6 +47,7 @@ Cada problema se reprodujo o se leyó en el código **antes** de corregirlo. La 
 | A13 | Si se quitaban todos los ejercicios posibles, la pestaña Rutina dejaba de funcionar. | Ejecutado: `Cannot read properties of undefined` | Corregido |
 | A14 | La ecuación de adolescentes se citaba como "Institute of Medicine", pero el enlace llevaba a un estudio sobre sobrevivientes de leucemia infantil que solo la copia en una tabla. | Leído en PubMed Central | Corregido: ecuación y enlace retirados |
 | A15 | Con pocas recetas compatibles, el menú recalculaba lo mismo una y otra vez y la app podía congelarse. **Se encontró después, al probar 800 perfiles.** | Ejecutado: más de 2 minutos sin terminar | Corregido: menos de 1,5 s en cada caso probado |
+| A16 | Entrenar 3 días subía el gasto unas 220 kcal sin corresponder, la rebaja era de solo 300 kcal y no existía la recomposición corporal. **Lo encontró Benjamín al usar la versión 4.** | Reproducido con 93 kg, 175 cm y 21 años | Corregido |
 
 ### Medios
 

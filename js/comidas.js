@@ -256,9 +256,16 @@ export function menuDelDia(p, metas, numeroDia, otras = {}) {
     if (!metas) { const items = Object.entries(al).map(([id, gramos]) => ({ id, gramos })); return { bloque, nombre, items, tecnicas, servir, ...base }; }
     const k = Math.min(2.2, Math.max(.45, metas.kcal * parte[bloque] / base.kcal));
     // Si el plato trae mucha más proteína de la que hace falta, se achica la carne y crece el acompañamiento.
-    const magro = id => ALIMENTOS[id].p * 4 > ALIMENTOS[id].kcal * .34, kc = f => sumar(Object.entries(al).filter(([id]) => magro(id) === f).map(([id, g]) => nutrientes(id, g))), M = kc(true), R = kc(false);
-    let km = k, kr = k; const sobra = base.p * k / (metas.p * parte[bloque] * 1.25);
+    const magro = id => ALIMENTOS[id].p * 4 > ALIMENTOS[id].kcal * .33, kc = f => sumar(Object.entries(al).filter(([id]) => magro(id) === f).map(([id, g]) => nutrientes(id, g))), M = kc(true), R = kc(false);
+    // Con metas altas de proteína, el almuerzo y la cena compensan a los momentos que casi no traen.
+    const alta = metas.p * 4 > metas.kcal * .2, holgura = alta ? 2 : 1.25; let km = k, kr = k; const sobra = base.p * k / (metas.p * parte[bloque] * holgura);
     if (sobra > 1 && M.kcal && R.kcal) { km = Math.max(k * .6, k / sobra); kr = Math.min(k * 1.7, (metas.kcal * parte[bloque] - M.kcal * km) / R.kcal); km = Math.min(k, Math.max(km, (metas.kcal * parte[bloque] - R.kcal * kr) / M.kcal)); }
+    // Si le falta, crece la carne, el pescado o el yogur griego y se achica el acompañamiento, con las mismas calorías.
+    // Topes: porciones razonables (250 g de carne o pescado ya cocidos, 350 g de yogur, 3 huevos) y al menos la mitad del acompañamiento.
+    if (sobra * holgura < (alta ? 1.4 : 1) && M.kcal && R.kcal) {
+      const E = metas.kcal * parte[bloque], P = metas.p * parte[bloque] * (alta ? 1.4 : 1.08), det = M.p * R.kcal - R.p * M.kcal, cabe = Math.min(...Object.entries(al).filter(([id]) => magro(id)).map(([id, g]) => (id === 'huevo' ? 165 : ALIMENTOS[id].pasillo === 'Carnes y proteínas' ? 250 : id === 'griego' ? 350 : 200) / g));
+      if (det > 0) { const kmax = Math.max(k, Math.min(cabe, (E - R.kcal * k * .5) / M.kcal)); km = Math.min(kmax, Math.max(k, (P * R.kcal - R.p * E) / det)); kr = (E - M.kcal * km) / R.kcal; }
+    }
     const items = Object.entries(al).map(([id, g]) => ({ id, gramos: Math.max(5, Math.round(g * (magro(id) ? km : kr) / 5) * 5) }));
     return { bloque, nombre, items, tecnicas, servir, ...sumar(items.map(i => nutrientes(i.id, i.gramos))) };
   });

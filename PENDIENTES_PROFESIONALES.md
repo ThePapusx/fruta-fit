@@ -4,7 +4,7 @@ Fruta Fit no está certificada ni validada. **Recomendación: no venderla hasta 
 
 ## Nutricionista
 
-- ⛔ Metas de energía: niveles de actividad, tope de 10 % o 300 kcal, aumentos por objetivo, límites de 1.200 a 4.500 kcal y rango de medidas (IMC 17 a 40).
+- ⛔ Metas de energía: niveles de actividad, topes para subir (300 kcal) y bajar (500 kcal), recomposición, límites de la meta propia, aumentos por objetivo, límites de 1.200 a 4.500 kcal y rango de medidas (IMC 17 a 40).
 - ⛔ Qué se permite en cada situación de salud (`js/seguridad.js`), sobre todo lactancia, adolescentes y cambio de peso, donde se siguen mostrando ideas de comida.
 - ⛔ Tabla de alérgenos y contaminación cruzada (`CONTIENE` y `PUEDE` en `js/comidas.js`) y las palabras que delatan ingredientes (`js/restricciones.js`).
 - ⛔ 556 alimentos del catálogo **sin fuente documentada**. La app los marca como "sin verificar".

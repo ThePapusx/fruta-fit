@@ -17,27 +17,38 @@ const DESAYUNO = K.CUESTIONARIO.desayuno.map(x => x[0]), ONCE = K.CUESTIONARIO.o
 
 /* ---------- Metas ---------- */
 test('adulto con datos válidos recibe una meta orientativa', () => {
-  const m = C.calcularMetas(sano); assert.ok(m.desde < m.kcal && m.kcal < m.hasta); assert.ok(Math.abs(m.p * 4 + m.c * 4 + m.g * 9 - m.kcal) < 8);
+  const m = C.calcularMetas(sano); assert.equal(m.propia, false); assert.equal(m.kcal, m.estimada); assert.ok(Math.abs(m.p * 4 + m.c * 4 + m.g * 9 - m.kcal) < 8);
 });
 test('[A1] la energía sigue las ecuaciones de 2023, calculadas aparte', () => {
   const p = { ...sano, dias: [] };
   assert.ok(Math.abs(C.energiaMantenimiento(p) - (753.07 - 10.83 * 30 + 6.5 * 175 + 14.1 * 70)) < .01);
   assert.ok(Math.abs(C.energiaMantenimiento({ ...p, genero: 'mujer', movimiento: 'medio' }) - (575.77 - 7.01 * 30 + 6.6 * 175 + 12.14 * 70)) < .01);
   assert.ok(Math.abs(C.energiaMantenimiento({ ...p, movimiento: 'activo' }) - (1004.82 - 10.83 * 30 + 6.52 * 175 + 15.91 * 70)) < .01);
-  assert.equal(C.nivelActividad('activo', 7), 2, 'nunca asigna muy activo');
+  assert.equal(C.nivelActividad('activo'), 2, 'nunca asigna muy activo');
 });
-test('[A2] ninguna meta se aleja más de 10 % o 300 kcal, ni queda cerca del reposo', () => {
+test('[A2] ninguna meta calculada pasa los límites ni queda cerca del reposo', () => {
   for (const objetivo of Object.keys(C.OBJETIVOS)) for (const genero of ['hombre', 'mujer', 'otro']) for (const movimiento of ['sentado', 'medio', 'activo']) for (const edad of [18, 45, 78]) for (const altura of [150, 170, 195]) for (const peso of [45, 60, 80, 110]) {
-    const p = { ...sano, objetivo, genero, movimiento, edad, altura, peso }, m = C.calcularMetas(p); if (!m) continue; const e = C.energiaMantenimiento(p);
-    assert.ok(Math.abs(m.kcal - e) <= Math.min(300, e * .1) + 5.01, `${objetivo} ${m.kcal} ${e}`); assert.ok(m.kcal >= C.gastoReposo(p) * 1.1); assert.ok(m.c > 0 && m.p * 4 <= m.kcal * .36);
+    const p = { ...sano, objetivo, genero, movimiento, edad, altura, peso }, m = C.calcularMetas(p); if (!m) continue; const e = C.energiaMantenimiento(p), baja = m.kcal < e && C.calcularIMC(peso, altura) >= 25;
+    assert.ok(Math.abs(m.kcal - e) <= (baja ? Math.min(500, e * .2) : Math.min(300, e * .1)) + 5.01, `${objetivo} ${m.kcal} ${e}`); assert.ok(m.kcal >= Math.min(e, C.gastoReposo(p) * 1.1) - 5.01); assert.ok(m.c > 0 && m.p * 4 <= m.kcal * .36);
   }
 });
-test('"bajar" solo se ofrece cuando corresponde, y un objetivo viejo se trata como mantener', () => {
-  assert.ok(!C.opcionesObjetivo(sano).includes('bajar')); assert.ok(C.opcionesObjetivo({ ...sano, peso: 95 }).includes('bajar'));
-  assert.equal(C.calcularMetas({ ...sano, objetivo: 'bajar' }).objetivo, 'mantener');
+test('entrenar fuerza no sube el nivel de actividad por sí solo', () => { for (const movimiento of ['sentado', 'medio', 'activo']) assert.equal(C.energiaMantenimiento({ ...sano, movimiento, dias: [] }), C.energiaMantenimiento({ ...sano, movimiento, dias: [1, 2, 3, 4, 5] })); });
+const caso = { ...sano, edad: 21, peso: 93, altura: 175, objetivo: 'recomposicion' };
+test('recomposición: 93 kg, 175 cm y 21 años', () => {
+  assert.equal(C.opcionesObjetivo(caso)[0], 'recomposicion'); const m = C.calcularMetas(caso); assert.equal(m.cambio, -500); assert.ok(Math.abs(m.kcal - (753.07 - 10.83 * 21 + 6.5 * 175 + 14.1 * 93 - 500)) < 6, m.kcal); assert.ok(m.p >= 150 && m.p <= 160, m.p);
+  assert.ok(!C.opcionesObjetivo({ ...caso, peso: 60 }).includes('recomposicion')); assert.ok(C.opcionesObjetivo({ ...caso, peso: 73 }).includes('recomposicion'));
 });
-test('[M1] la proteína no pasa de 1,6 g por kilo, ni de 1,2 si no entrena', () => {
-  for (const objetivo of Object.keys(C.OBJETIVOS)) { assert.ok(C.calcularMetas({ ...sano, objetivo }).p <= 70 * 1.6 + 1); assert.ok(C.calcularMetas({ ...sano, objetivo, ejercicio: false, dias: [] }).p <= 70 * 1.2 + 1); }
+test('meta propia: se respeta dentro de límites y nunca en perfiles sin metas', () => {
+  const con21 = { ...caso, metaPropia: { kcal: 2100, p: 160 } }, m = C.calcularMetas(con21); assert.deepEqual([m.kcal, m.p, m.propia], [2100, 160, true]); assert.equal(m.estimada, C.calcularMetas(caso).kcal); assert.ok(Math.abs(m.p * 4 + m.c * 4 + m.g * 9 - 2100) < 8);
+  for (const x of [{ kcal: 1000, p: 100 }, { kcal: 1800, p: 150 }, { kcal: 9000, p: 160 }, { kcal: 2100, p: 20 }, { kcal: 2100, p: 260 }, { kcal: NaN, p: 160 }, { kcal: '2100', p: 160 }, {}]) assert.equal(C.calcularMetas({ ...caso, metaPropia: x }).propia, false, JSON.stringify(x));
+  assert.equal(C.calcularMetas({ ...sano, metaPropia: { kcal: 1900, p: 100 } }).propia, false, 'con IMC menor de 25 no se acepta una rebaja grande');
+  for (const x of [{ edad: 17 }, { salud: { estado: 'si', marcas: ['alimentacion'] } }, { salud: undefined }]) assert.equal(C.calcularMetas({ ...con21, ...x }), null);
+});
+test('las ideas de comida se acercan a la proteína de la meta, con porciones razonables', () => {
+  for (const x of [{}, { metaPropia: { kcal: 2100, p: 160 } }, { genero: 'mujer' }, { presupuesto: 1 }]) { const p = { ...caso, presupuesto: 2, noche: 'ambas', semilla: 'a', dieta: {}, ...x }, m = C.calcularMetas(p); let pr = 0; for (let d = 0; d < 28; d++) { const menu = K.menuDelDia(p, m, 20820 + d), t = C.sumar(menu); pr += t.p / 28; assert.ok(Math.abs(t.kcal - m.kcal) < m.kcal * .06); for (const c of menu) for (const i of c.items) if (['pollo', 'posta', 'merluza', 'pavo', 'cerdo', 'atun'].includes(i.id)) assert.ok(i.gramos <= 260, `${i.id} ${i.gramos}`); } assert.ok(pr > m.p * .87 && pr < m.p * 1.15, `${JSON.stringify(x)} ${pr} de ${m.p}`); }
+});
+test('[M1] la proteína no pasa de 1,7 g por kilo, ni de 1,2 si no entrena', () => {
+  for (const objetivo of Object.keys(C.OBJETIVOS)) for (const peso of [70, 93]) { assert.ok(C.calcularMetas({ ...sano, peso, objetivo }).p <= peso * 1.7 + 1); assert.ok(C.calcularMetas({ ...sano, peso, objetivo, ejercicio: false, dias: [] }).p <= peso * 1.2 + 1); }
 });
 test('[A4] el ajuste automático está apagado y un ajuste antiguo no cambia la meta', () => {
   assert.equal(Z.AJUSTE_AUTOMATICO, false); assert.equal(C.sugerirAjuste, undefined); assert.deepEqual(C.calcularMetas({ ...sano, ajuste: -500 }), C.calcularMetas(sano));
@@ -76,7 +87,7 @@ test('fechas: futuras, imposibles y cambio de año', () => {
   assert.equal(dia('2027-01-01') - dia('2026-12-31'), 1); assert.notEqual(K.menuDelDia(p, null, dia('2026-12-31'))[1].nombre, K.menuDelDia(p, null, dia('2027-01-01'))[1].nombre);
 });
 test('[B1] números con coma y punto; lo raro se rechaza', () => {
-  assert.equal(C.leerNumero('62,5'), 62.5); assert.equal(C.leerNumero(' 62.5 '), 62.5); assert.equal(C.leerNumero('1.234,5'), 1234.5); for (const x of ['', '70abc', '-3', '1e3', 'Infinity', '1,2,3', null, undefined]) assert.ok(Number.isNaN(C.leerNumero(x)), String(x));
+  assert.deepEqual(['2.100', '2100', ' 1.250 ', '350,5'].map(C.leerCalorias), [2100, 2100, 1250, 350.5]); assert.equal(C.leerNumero('62,5'), 62.5); assert.equal(C.leerNumero(' 62.5 '), 62.5); assert.equal(C.leerNumero('1.234,5'), 1234.5); for (const x of ['', '70abc', '-3', '1e3', 'Infinity', '1,2,3', null, undefined]) assert.ok(Number.isNaN(C.leerNumero(x)), String(x));
 });
 
 /* ---------- Alergias ---------- */

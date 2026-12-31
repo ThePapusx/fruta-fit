@@ -9,7 +9,10 @@ const IMC_CONFIABLE = [17, 40]; // (*) fuera de aquí las ecuaciones son menos c
 
 // Interruptores generales. Apagados hasta que un profesional los revise.
 export const AJUSTE_AUTOMATICO = false; // cambiar las calorías según el peso
-export const LIMITE_CAMBIO = { parte: .1, kcal: 300 }; // (*) cuánto puede alejarse una meta del gasto estimado
+// Cuánto puede alejarse una meta calculada del gasto estimado.
+export const LIMITE_CAMBIO = { parte: .1, kcal: 300 }; // (*) para subir, y para bajar con IMC menor de 25
+// Con IMC de 25 o más: 500 kcal es la rebaja habitual en las guías (AHA/ACC/TOS, 2013), y pasarse perjudica el músculo (Murphy y Koehler, 2022).
+export const LIMITE_BAJAR = { parte: .2, kcal: 500, imc: 25 };
 
 // [id, texto, detalle]. Se preguntan por separado porque cada una limita cosas distintas.
 export const SITUACIONES = [

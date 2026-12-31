@@ -21,6 +21,7 @@ function perfilLimpio(p, completo = true) {
   const r = { nombre: texto(p.nombre, 30), nacimiento: fechaValida(p.nacimiento) ? p.nacimiento : '', habitos: {} };
   if (entre(p.peso, 30, 250)) r.peso = p.peso; if (entre(p.altura, 120, 220)) r.altura = p.altura;
   for (const [k, l] of [['genero', ['hombre', 'mujer', 'otro']], ['movimiento', ['sentado', 'medio', 'activo']], ['objetivo', Object.keys(OBJETIVOS)], ['noche', ['ambas', 'once', 'cena']], ['presupuesto', [1, 2, 3]], ['lugar', ['gym', 'casa']], ['experiencia', ['nada', 'algo', 'mucho']], ['minutos', MINUTOS], ['descanso', DESCANSOS]]) if (l.includes(p[k])) r[k] = p[k];
+  if (entre(p.metaPropia?.kcal, 1200, 4500) && entre(p.metaPropia?.p, 20, 400)) r.metaPropia = { kcal: p.metaPropia.kcal, p: p.metaPropia.p };
   if (typeof p.ejercicio === 'boolean') r.ejercicio = p.ejercicio; r.sinNumeros = p.sinNumeros === true;
   // Salud. La pregunta antigua juntaba todo en un sí o no: no alcanza, así que queda pendiente de responder.
   const s = objeto(p.salud), ids = SITUACIONES.map(x => x[0]);
