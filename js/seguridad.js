@@ -36,7 +36,7 @@ const AVISOS = {
   reservado: 'Preferiste no responder y está bien. Usas el modo de hábitos, sin metas calculadas.',
   embarazo: 'En el embarazo la alimentación y el ejercicio se ven en tu control. La app no calcula metas ni propone menús o rutinas.',
   lactancia: 'En la lactancia las necesidades cambian. La app no calcula metas.',
-  alimentacion: 'La app se usa sin calorías, sin peso y sin metas. Si estás pasando un mal momento con la comida, habla con alguien de confianza o con tu equipo de salud.',
+  alimentacion: 'La app se usa sin números ni metas. Si estás pasando un mal momento con la comida, habla con alguien de confianza o con tu equipo de salud.',
   enfermedad: 'Tu alimentación necesita indicaciones hechas para ti. La app no calcula metas ni propone menús o rutinas.',
   cambiopeso: 'Un cambio de peso que no buscaste conviene conversarlo en un control de salud. La app no calcula metas.',
   restriccionmedica: 'Sigue la alimentación que te indicaron. La app no calcula metas ni propone menús.',

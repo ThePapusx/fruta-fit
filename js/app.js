@@ -174,7 +174,7 @@ function mostrarEquipo() {
 }
 function terminarCuestionario() {
   const b = S.borrador, antes = S.perfil, todo = !antes || !tramo, pesoNuevo = b.peso >= 30 && puedeMeta(b) && (!S.pesos.length || persona().peso !== b.peso), perm = permisosDe(b), parte = tramo;
-  S.perfil = { ...structuredClone(b), nombre: (b.nombre || '').trim(), dieta: R.limpiarDieta(b.dieta), dias: b.ejercicio && perm.rutina !== 'no' ? b.dias || [] : [], desde: antes?.objetivo !== b.objetivo ? hoy : antes.desde };
+  S.perfil = { ...structuredClone(b), nombre: (b.nombre || '').trim(), dieta: R.limpiarDieta(b.dieta), dias: b.ejercicio && perm.rutina !== 'no' ? b.dias || [] : [], desde: antes && antes.objetivo === b.objetivo ? antes.desde : hoy };
   if (todo || parte === 'dieta') delete S.perfil.revisarDieta;
   S.perfil.semilla ||= Math.random().toString(36).slice(2, 8); if (!S.perfil.rutinaDesde || todo || parte === 'ejercicio') S.perfil.rutinaDesde = hoy; verDia = null; verMenu = 0;
   if (pesoNuevo) anotarPeso(b.peso); avisoCarga = '';
