@@ -1,5 +1,2 @@
-.env
-.env.*
-!.env.ejemplo
 node_modules/
 test-results/

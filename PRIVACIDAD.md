@@ -17,7 +17,7 @@ Inventario preparado para una revisión legal. **No es una certificación de cum
 | Entrenamientos | Personal | Historial | Teléfono | No |
 | Palabra buscada o código de barras | No por sí solos | Buscar un producto | No se guarda la búsqueda | **Sí**, a Open Food Facts, solo al tocar "Buscar en internet" |
 | Imagen de la cámara al escanear | Podría mostrar personas | Leer el código | No se guarda | No |
-| Foto del plato | Podría mostrar personas | Reconocer alimentos | No se guarda | **Función apagada** |
+| Foto del plato | Podría mostrar personas | Reconocer alimentos | No se guarda | No: se mira dentro del teléfono |
 | Dirección IP | Personal | Entregar la página | GitHub | Sí, a GitHub Pages (y a Open Food Facts si se busca) |
 
 No hay cuentas, publicidad, analítica, cookies propias ni servidor activo.
@@ -25,7 +25,8 @@ No hay cuentas, publicidad, analítica, cookies propias ni servidor activo.
 ## Medidas aplicadas
 
 - La clave de Gemini se eliminó del código, de los datos guardados, de las copias y de los respaldos. La página ya no puede conectarse a Google.
-- La IA está apagada. El servidor propuesto (`servidor-ia/`) guarda la clave en una variable de entorno, limita solicitudes, rechaza fotos con ubicación y no escribe registros.
+- La IA de fotos (TinyCLIP, Microsoft, licencia MIT) funciona dentro del teléfono. No usa clave, cuenta ni servidor. Se baja una vez desde la misma página (40 MB), solo si la persona acepta, y se comprueba que el archivo no venga cambiado.
+- El servidor intermediario que se había diseñado se retiró porque ya no hace falta. Quedó en el historial de Git (`40bc3fa`).
 - Los respaldos importados se validan campo por campo, con tope de 5 MB.
 - "Borrar todos mis datos" elimina los datos y sus copias. No borra respaldos que la persona guardó aparte.
 - Al actualizar desde una versión anterior queda una copia de los datos en el mismo teléfono (`frutafit-copia`), sin la clave.
@@ -45,9 +46,9 @@ No hay cuentas, publicidad, analítica, cookies propias ni servidor activo.
 - Falta confirmar en el texto oficial las edades y condiciones para datos de adolescentes. La app admite desde 14 años.
 - Falta definir quién es responsable, cómo pedir acceso o eliminación, y si guardar todo en el teléfono cambia las obligaciones.
 
-## Términos de Gemini (revisados el 31-12-2026)
+## Gemini ya no se usa
 
-Los [términos adicionales](https://ai.google.dev/gemini-api/terms) exigen 18 años, prohíben apps dirigidas a menores o que probablemente ellos usen, indican uso profesional o de negocios y "no para consumo", y prohíben el uso clínico y el consejo médico. En el plan gratuito, personas pueden revisar lo enviado, y piden no mandar datos sensibles. **Con la edad mínima actual de 14 años, la función no se puede activar.**
+Sus [términos](https://ai.google.dev/gemini-api/terms) exigen 18 años, prohíben apps que probablemente usen menores e indican que no es para consumo. Con una IA local esas reglas ya no aplican. TinyCLIP tiene licencia MIT, que permite vender conservando el aviso (`datos/ojo-licencia.txt`). Se entrenó con imágenes públicas de internet (LAION-400M): conviene que un abogado lo tenga presente.
 
 ## Licencia de Open Food Facts
 

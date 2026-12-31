@@ -1,0 +1,260 @@
+# Lo que la IA de fotos puede reconocer. nombre exacto en js/alimentos.js | descripciones en inglés separadas por ;
+# El modelo aprendió con textos en inglés, por eso se describe cada plato con lo que se ve.
+# Las líneas que parten con ! no son comida: sirven para decir "no se ve comida".
+Completo italiano|a completo italiano, hot dog with mashed avocado, chopped tomato and mayonnaise;a chilean hot dog topped with avocado, tomato and mayo
+Completo completo|a hot dog with sauerkraut, tomato and mayonnaise;a chilean completo hot dog with sauerkraut
+Vienesa en pan sola|a plain hot dog in a bun
+Cazuela de vacuno|cazuela, a clear soup with a piece of beef, potato, pumpkin and corn on the cob;chilean beef cazuela stew in a bowl
+Cazuela de ave|chicken cazuela, a clear soup with a chicken leg, potato, pumpkin and corn on the cob;chilean chicken soup with rice, corn and potato
+Pastel de choclo|pastel de choclo, a baked corn pie in a clay bowl;a chilean corn casserole with a browned top in a clay dish
+Pastel de papas|a shepherd's pie, baked mashed potato over ground beef
+Humita|humitas, tamales wrapped in corn husks tied with string;a chilean humita in corn husk
+Porotos con riendas|bean stew with spaghetti and sausage;chilean porotos con riendas
+Porotos granados|a stew of cranberry beans with corn and pumpkin;chilean porotos granados bean stew
+Lentejas guisadas|a plate of lentil stew;a bowl of cooked brown lentils
+Garbanzos guisados|a chickpea stew;a plate of cooked chickpeas in sauce
+Charquicán|charquican, a mashed stew of potato, pumpkin and beef with a fried egg on top;chilean charquican
+Carbonada|a beef and vegetable soup with diced potatoes and pumpkin
+Curanto en olla (pulmay)|curanto, a pile of mussels, clams, sausage, chicken and potatoes;chilean curanto from chiloe
+Milcao|milcao, a chilean fried potato pancake;chiloe potato bread
+Empanada de pino al horno|a baked chilean empanada, large folded golden pastry;an empanada de pino filled with beef, onion and egg
+Empanada de queso frita|a fried cheese empanada, puffy fried pastry
+Lomo a lo pobre|steak with french fries, fried eggs and onions;lomo a lo pobre
+Pollo con arroz|a plate of chicken with white rice
+Pollo asado con papas fritas|roast chicken with french fries
+Arroz con huevo|white rice with a fried egg on top
+Arroz a la valenciana o paella|paella, yellow rice with seafood
+Tallarines con salsa boloñesa|spaghetti bolognese, pasta with meat sauce
+Tallarines con salsa de tomate|spaghetti with tomato sauce
+Tallarines Alfredo|fettuccine alfredo, pasta with white cream sauce
+Lasaña boloñesa|a slice of lasagna
+Ravioles o canelones con salsa|ravioli with tomato sauce
+Puré con carne|mashed potatoes with beef
+Carne mechada con arroz|braised beef slices with rice
+Estofado de pollo|chicken stew with potatoes and carrots
+Chapsui de pollo|chicken chop suey with vegetables
+Carne mongoliana|mongolian beef with green onions
+Arroz chaufa|fried rice with egg and vegetables
+Wantán frito|fried wontons
+Arrollado primavera|fried spring rolls
+Lomo saltado|lomo saltado, stir fried beef with french fries, tomato and onion
+Ají de gallina con arroz|aji de gallina, shredded chicken in yellow creamy sauce with rice
+Ceviche de reineta|ceviche, raw fish cubes with red onion and lime
+Tortilla de verduras|a vegetable omelette tortilla
+Zapallitos rellenos|stuffed zucchini with ground meat and melted cheese
+Papas rellenas|a stuffed fried potato, papa rellena
+Sopa de verduras|a bowl of vegetable soup
+Crema de zapallo|a bowl of pumpkin cream soup
+Fideos instantáneos preparados|a cup of instant noodles
+Mote con huesillo|mote con huesillo, a glass with dried peaches, wheat grains and brown syrup;a chilean drink with peach and wheat
+As italiano|a sandwich of chopped beef with avocado, tomato and mayonnaise in a long bun
+Churrasco italiano|a round beef sandwich with avocado, tomato and mayonnaise;chilean churrasco sandwich
+Barros Luco|barros luco, a hot beef and melted cheese sandwich;a steak sandwich with melted cheese
+Barros Jarpa|a hot ham and melted cheese sandwich
+Chacarero|chacarero, a beef sandwich with green beans and tomato
+Lomito italiano|a pork sandwich with avocado, tomato and mayonnaise
+Hamburguesa casera|a homemade hamburger
+Hamburguesa con queso|a cheeseburger
+Hamburguesa de pollo|a crispy chicken burger
+Papas fritas|a plate of french fries
+Chorrillana|chorrillana, french fries topped with sliced beef, onions and fried eggs;a big plate of fries with meat and eggs
+Salchipapas|french fries with sliced sausages
+Nuggets de pollo|chicken nuggets
+Pollo frito tipo KFC|fried chicken pieces
+Alitas de pollo|chicken wings
+Pollo asado de supermercado|a whole roasted chicken;roast chicken
+Pizza napolitana|a pizza with ham, tomato and cheese;a margherita pizza
+Pizza pepperoni|a pepperoni pizza
+Tacos de carne|beef tacos
+Burrito|a burrito
+Quesadilla|a quesadilla cut in triangles
+Nachos con queso|nachos with melted cheese
+Shawarma o döner|a shawarma wrap
+Falafel|falafel balls
+Sushi roll california|california rolls, sushi
+Sushi envuelto en palta|sushi rolls wrapped in avocado
+Sushi frito tempura|fried breaded sushi rolls
+Gohan|a poke bowl with rice, fish and avocado
+Gyozas|gyoza dumplings
+Ramen japonés|a bowl of ramen
+Subway de pollo, 15 cm|a submarine sandwich
+Wrap de pollo|a chicken wrap
+Anticucho|meat skewers on a grill
+Choripán|choripan, a grilled sausage in bread
+Pechuga de pollo cocida|grilled chicken breast
+Truto corto de pollo|a cooked chicken thigh;chicken drumsticks
+Carne molida corriente|cooked ground beef
+Posta negra o rosada|a cooked beef steak
+Lomo vetado|a grilled ribeye steak
+Asado de tira|grilled beef short ribs
+Chuleta de cerdo|a cooked pork chop
+Costillar de cerdo|a rack of pork ribs
+Longaniza|grilled sausages
+Vienesa tradicional|boiled frankfurter sausages
+Jamón de pavo|slices of ham
+Salame|slices of salami
+Tocino|fried bacon strips
+Huevo cocido|a boiled egg cut in half;hard boiled eggs
+Huevo frito|a fried egg
+Huevos revueltos|scrambled eggs
+Omelette de queso|a folded omelette
+Atún al agua|canned tuna in a bowl
+Jurel en conserva|canned mackerel
+Merluza frita|battered fried fish
+Reineta a la plancha|a grilled white fish fillet
+Salmón a la plancha|a grilled salmon fillet
+Salmón ahumado|smoked salmon slices
+Camarones cocidos|cooked shrimp
+Choritos al vapor|steamed mussels in shells
+Machas a la parmesana|baked clams with parmesan cheese in shells
+Pulpo cocido|cooked octopus
+Calamares fritos|fried calamari rings
+Paila marina|paila marina, a seafood soup in a clay bowl;chilean seafood stew with mussels and fish
+Plátano|a banana;bananas
+Manzana|an apple;red apples
+Pera|a pear;green pears
+Naranja|an orange fruit;oranges
+Mandarina o clementina|a tangerine, peeled mandarin
+Uva|a bunch of grapes
+Frutilla|strawberries
+Arándanos|blueberries
+Frambuesas|raspberries
+Moras|blackberries
+Cerezas|cherries
+Durazno|a peach;peaches
+Damasco|apricots
+Ciruela|plums
+Kiwi|a kiwi fruit cut in half
+Sandía|a slice of watermelon
+Melón|a slice of melon
+Piña|pineapple slices;a pineapple
+Mango|a mango
+Chirimoya|a cherimoya fruit
+Lúcuma|a lucuma fruit
+Tuna|prickly pear fruit
+Higos|figs
+Limón|a lemon;lemons
+Pasas|raisins
+Macedonia o ensalada de frutas|a fruit salad in a bowl
+Palta|an avocado cut in half;avocados
+Palta molida|mashed avocado, guacamole
+Tomate|a tomato;tomatoes
+Ensalada chilena|a tomato and sliced onion salad;chilean salad with tomato, onion and cilantro
+Lechuga|a lettuce salad
+Repollo|shredded cabbage
+Espinaca|fresh spinach leaves
+Ensalada de apio con palta|a celery and avocado salad
+Ensalada César con pollo|a caesar salad with chicken
+Ensalada rusa|a potato salad with mayonnaise, peas and carrots
+Betarraga cocida|sliced beets
+Zanahoria|carrots;grated carrot
+Pepino|sliced cucumber
+Brócoli cocido|steamed broccoli
+Coliflor cocida|cooked cauliflower
+Porotos verdes|cooked green beans
+Choclo cocido|corn on the cob
+Champiñones|cooked mushrooms
+Cebolla|onions
+Espárragos|asparagus
+Papa cocida|boiled potatoes
+Papas al horno|roasted potatoes
+Puré de papas|mashed potatoes
+Aceitunas|olives
+Arroz blanco graneado|a bowl of plain white rice;a plate of white rice
+Fideos o tallarines cocidos|plain cooked spaghetti
+Ñoquis cocidos|gnocchi
+Quínoa cocida|cooked quinoa
+Lentejas cocidas|cooked lentils
+Porotos negros|black beans
+Hummus|hummus in a bowl
+Tofu firme|tofu cubes
+Marraqueta|marraqueta, a crusty white bread roll divided in four;chilean crusty bread roll
+Hallulla|hallulla, a round flat white bread;chilean round flat bread rolls with small holes
+Pan amasado|homemade round rustic bread rolls
+Pan de molde blanco|slices of white sandwich bread
+Pan de molde integral|slices of whole wheat bread
+Pan pita|pita bread
+Pan baguette|a baguette
+Pan con palta (marraqueta)|avocado toast;bread with mashed avocado
+Pan con queso (marraqueta)|bread with cheese slices
+Pan con huevo (marraqueta)|an egg sandwich;bread with scrambled eggs
+Pan con jamón y queso|a ham and cheese sandwich
+Pan con mermelada|toast with jam
+Sopaipilla|sopaipillas, round fried pumpkin bread discs;chilean fried flat round dough
+Sopaipilla pasada|fried dough discs in dark brown syrup
+Croissant o medialuna|a croissant
+Galletas de agua|crackers
+Avena cocida con leche|a bowl of oatmeal porridge
+Granola casera o de bolsa|granola in a bowl
+Corn Flakes|a bowl of corn flakes cereal with milk
+Cereal bolitas de chocolate|a bowl of chocolate cereal with milk
+Yogur batido frutilla|a cup of pink strawberry yogurt
+Yogur natural Soprole|a bowl of plain white yogurt
+Queso gauda laminado|sliced yellow cheese
+Queso mozzarella fresca|fresh mozzarella
+Quesillo Soprole|fresh white cheese
+Mantequilla|butter
+Manjar|dulce de leche caramel spread in a jar
+Mermelada|a jar of jam
+Mantequilla de maní|peanut butter
+Kuchen de manzana|a slice of apple cake;apple kuchen
+Pie de limón|a slice of lemon meringue pie
+Cheesecake|a slice of cheesecake
+Queque casero|a loaf cake;a slice of pound cake
+Muffin|a muffin
+Brownie|a chocolate brownie
+Donut o dona|a donut
+Berlín con manjar|a jelly filled doughnut with powdered sugar
+Churro con manjar|churros
+Torta de mil hojas|a thousand layer cake with dulce de leche;mille feuille cake
+Torta de cumpleaños|a birthday cake;a slice of layer cake with cream
+Torta selva negra|black forest cake
+Panqueque con manjar|rolled crepes filled with caramel
+Panqueques americanos|a stack of pancakes
+Waffle|a waffle
+Leche asada|leche asada, baked milk custard;a baked custard with a browned top
+Flan de vainilla|a caramel flan
+Arroz con leche|rice pudding with cinnamon
+Jalea|jelly dessert, jello
+Mousse de chocolate|chocolate mousse
+Tiramisú|tiramisu
+Helado de crema|scoops of ice cream
+Helado de agua|a popsicle
+Cono Crazy o Danky|an ice cream cone
+Alfajor de manjar|an alfajor, chocolate covered sandwich cookie;alfajores with dulce de leche
+Alfajor de maicena|cornstarch alfajores rolled in coconut
+Calzones rotos|calzones rotos, twisted fried dough with powdered sugar
+Empolvado|sponge cakes with powdered sugar and dulce de leche
+Galletas Oreo|oreo cookies
+Galletas Costa Choco Chips|chocolate chip cookies
+Galletas de avena|oatmeal cookies
+Chocolate Costa Rama|a chocolate bar
+Barra de cereal|a granola bar
+Gomitas Ambrosito o gomitas ácidas|gummy candies
+Papas fritas Lay's clásicas|potato chips
+Doritos|doritos tortilla chips
+Cabritas saladas|popcorn
+Maní salado|peanuts
+Almendras|almonds
+Nueces|walnuts
+Mix de frutos secos|mixed nuts and raisins
+Agua|a glass of water
+Coca-Cola|a glass of cola;a can of coca cola
+Jugo de naranja natural|a glass of orange juice
+Jugo natural de fruta con azúcar|a glass of red fruit juice
+Leche entera Soprole|a glass of milk
+Té sin azúcar|a cup of tea
+Café sin azúcar|a cup of black coffee
+Café con leche|a cup of coffee with milk
+Capuchino|a cappuccino with foam
+Chocolate caliente|a cup of hot chocolate
+Cerveza lager|a glass of beer
+Vino tinto|a glass of red wine
+Vino blanco|a glass of white wine
+Pisco sour|a pisco sour cocktail with white foam
+!persona|a photo of a person;a selfie;a portrait of a face;people in a room
+!animal|a photo of a dog;a photo of a cat;an animal
+!lugar|a landscape;a street;a building;a room with furniture;a mountain
+!cosa|an office desk with a computer;a phone;a car;clothes;a toy;shoes;a plant
+!papel|a document with text;a receipt;a screenshot;a book page;a barcode
+!plato vacío|an empty plate;an empty table;a dirty empty dish

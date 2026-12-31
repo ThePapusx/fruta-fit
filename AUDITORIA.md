@@ -36,9 +36,9 @@ Cada problema se reprodujo o se leyó en el código **antes** de corregirlo. La 
 | A2 | La única protección de la meta era no bajar del gasto en reposo. | Lectura de `calcularMetas()` | Corregido: tope de 10 % o 300 kcal, más dos controles |
 | A3 | Menores de 14 a 17 años recibían metas de calorías, objetivos de peso y ajustes. | Lectura | Corregido: sin metas ni números |
 | A4 | Ajuste automático de ±150 kcal según el peso, sin fuente para esa cifra. | Lectura de `sugerirAjuste()` | Desactivado |
-| A5 | La IA recibía "Eres nutricionista en Chile" y calculaba ella misma calorías y nutrientes. | Lectura de `ia.js` | Corregido y desactivado |
-| A6 | Una respuesta incompleta de la IA se convertía en ceros, y aceptaba 1.000.000.000 kcal. | Ejecutado | Corregido: se rechaza completa |
-| A7 | La clave de Gemini se guardaba y usaba en el navegador. Además, los términos actuales de Google prohíben apps que puedan usar menores de 18, el uso como consumidor final y el consejo médico. | Lectura del código y de los términos | Corregido: clave eliminada. IA desactivada |
+| A5 | La IA recibía "Eres nutricionista en Chile" y calculaba ella misma calorías y nutrientes. | Lectura de `ia.js` | Corregido: la IA nueva funciona en el teléfono y solo propone nombres |
+| A6 | Una respuesta incompleta de la IA se convertía en ceros, y aceptaba 1.000.000.000 kcal. | Ejecutado | Corregido: la IA ya no entrega números |
+| A7 | La clave de Gemini se guardaba y usaba en el navegador. Además, los términos actuales de Google prohíben apps que puedan usar menores de 18, el uso como consumidor final y el consejo médico. | Lectura del código y de los términos | Corregido: sin clave, sin servidor y sin Google |
 | A8 | Recuperar un respaldo reemplazaba los datos y después fallaba con `Assignment to constant variable`, así que decía "no es un respaldo" cuando ya lo había aplicado. | Ejecutado | Corregido |
 | A9 | Si los datos guardados se dañaban, la app partía de cero y al guardar los borraba para siempre. | Lectura | Corregido: queda una copia |
 | A10 | Los respaldos importados no se validaban: textos en campos numéricos llegaban a la pantalla sin escapar. | Lectura de `vistaPerfil()` | Corregido |

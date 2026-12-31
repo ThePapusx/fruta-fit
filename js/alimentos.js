@@ -429,7 +429,7 @@ Porotos negros|132|8.9|23.7|0.5|200|1 taza|🥘|frejoles
 Garbanzos cocidos|164|8.9|27|2.6|200|1 plato|🥘|
 Arvejas partidas guisadas|110|7|17|1.6|350|1 plato|🍲|
 Lupino o mote de lupino|119|15.6|9.9|2.9|100|1 taza|🥘|
-Hummus|230|7.5|15|16|40|2 cucharadas|🧆|garbanzo
+*Hummus|192|6.9|16|9.7|40|2 cucharadas|🧆|garbanzo
 Soya texturizada hidratada|110|17|9|0.6|100|1 taza|🌱|carne soya
 Tofu firme|144|15|3|9|150|medio bloque|⬜|soya
 Seitán|140|25|6|2|100|1 porción|🌱|gluten`,

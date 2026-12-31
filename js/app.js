@@ -9,7 +9,7 @@ import { CATALOGO, CATEGORIAS, buscarEn, buscarPartes, esLiquido, procedencia } 
 import { buscarEnLinea, buscarCodigo } from './enlinea.js';
 import { frutaDe, dibujarFruta, alturaNivel, numeroDia } from './frutas.js';
 import { Reproductor, VIDEOS, ZONAS } from './figura.js';
-import { iaActiva, prepararFoto, proponer, reconocer } from './ia.js';
+import * as IA from './ia.js';
 import { FUENTES } from './fuentes.js';
 import { VISTA } from './cocina.js';
 import { Clase, pasosEjercicio, pasosCocina, voces, decir, callar } from './clase.js';
@@ -281,6 +281,7 @@ function vistaRutina() {
     ${perm.rutina === 'suave' ? '<p class="nota">Por lo que respondiste, es una rutina suave: con tu cuerpo o bandas y pocas series.</p>' : ''}
     ${s.suave ? `${s.vacio ? '<p class="nota">Con lo que marcaste para cuidar, o los ejercicios que quitaste, no queda ninguno para hoy. Preferimos no proponerte algo que evitas.</p>' : ''}<article class="ejercicio">${video('caminar', 1, 'Caminar')}<div class="info"><h3>Muévete suave</h3><p>${s.texto}</p></div></article>` : `${esHoy ? '' : '<p class="nota">Podrás anotar las series el día que te toca.</p>'}${s.parejas ? '<p class="nota">Tienes poco tiempo, así que van en parejas: haz una serie de cada uno, alternando.</p>' : ''}
     <label class="fila-descanso">Descanso entre series<select id="tiempo-descanso"><option value="">Automático (${s.descanso} s)</option>${X.DESCANSOS.map(x => `<option value="${x}" ${p.descanso === x ? 'selected' : ''}>${x} segundos</option>`).join('')}</select></label>
+    <section class="consejo semana-plan"><h2>Primero, calienta ${s.calentar} minutos</h2><p>Muévete suave hasta entrar en calor. Después haz una o dos series fáciles del primer ejercicio, sin peso o con muy poco.</p></section>
     ${s.ejercicios.map((e, n) => tarjetaEjercicio(e, n, s, esHoy)).join('')}
     <section class="consejo semana-plan"><h2>Semana ${plan.semana} de ${X.BLOQUE}</h2><p>Los ejercicios se mantienen ${X.BLOQUE} semanas para que aprendas la técnica. Cada semana cambia el orden.</p><p>${plan.semana === X.BLOQUE ? 'La próxima semana cambian varios ejercicios.' : `La próxima semana, ${DIAS[sigue.dia].toLowerCase()} parte por ${sigue.primero || 'un día suave'}.`}</p></section>
     <section class="consejo"><h2>Cómo avanzar</h2><p>Termina cada serie con la sensación de poder hacer 1 a 3 repeticiones más, con buena técnica. La app no sube el peso por ti: tú decides cuándo.</p><p>Si aparece dolor en el pecho, mareo o un dolor punzante, detente y consulta.</p></section>`}
@@ -352,10 +353,11 @@ function vistaPerfil() {
     <section><h2>Tus respuestas</h2><ul class="ajustes">${fila('Salud y metas', perm.metas ? m && conNumeros() ? `Estimamos entre ${mil(m.desde)} y ${mil(m.hasta)} kcal al día.` : 'Puedes usar metas estimadas.' : Z.avisosDe(perm).map(esc).join(' '), 'salud')}${fila('Lo que no comes', evita.length ? `${esc(mayuscula(evita.join(', ')))}.` : 'Nada marcado.', 'dieta')}${perm.menu ? fila('Tus comidas', K.NOCHES.find(n => n[0] === p.noche)?.[1] || 'Sin elegir.', 'comida') : ''}${fila('Ejercicio', p.dias?.length && perm.rutina !== 'no' ? `${mayuscula(nombrarDias([...p.dias].sort((a, b) => (a || 7) - (b || 7))))}${p.cuidados?.length ? `. Cuidas: ${p.cuidados.map(c => (Z.ZONAS_CUIDADO.find(z => z[0] === c)?.[1] || c).toLowerCase()).join(', ')}` : ''}.` : 'Sin rutina.', 'ejercicio')}</ul>
       ${p.vetados?.length || Object.keys(p.cambios || {}).length ? '<button class="secundario ancho" data-accion="recuperar">Volver a los ejercicios originales</button>' : ''}</section>
     <section><h2>Números</h2>${perm.puedeVerNumeros ? `<label class="interruptor"><input type="checkbox" id="sinnumeros" ${p.sinNumeros ? 'checked' : ''}><span><b>Ocultar calorías y peso</b>La fruta se llena con tus comidas y hábitos.</span></label>` : '<p>Con tus respuestas la app se usa sin calorías ni peso a la vista.</p>'}</section>
+    <section><h2>Fotos con IA</h2><p>Saca una foto a tu comida y la app te propone qué es. Funciona dentro del teléfono, sin clave y sin enviar nada.</p><p class="nota" id="estado-ia">La primera foto te pedirá bajar ${IA.MODELO.megas} MB. Está al tocar el botón + de abajo.</p><button class="secundario" data-accion="quitaria" id="quitar-ia" hidden>Borrar la IA de este teléfono</button></section>
     <section><h2>Voz de las clases</h2>${voces().length ? `<label>Voz<select id="voz">${voces().slice(0, 30).map((v, i) => `<option value="${esc(v.name)}" ${v.name === S.nombreVoz || !S.nombreVoz && !i ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></label><button class="secundario" data-accion="probarvoz">Escuchar</button>` : '<p>Este teléfono no mostró voces en español. Las clases igual tienen todo el texto en pantalla.</p>'}<p class="nota">Son las voces de tu teléfono. En iPhone puedes bajar una más natural en Ajustes, Accesibilidad, en la parte de contenido leído.</p></section>
-    <section><h2>Tus datos</h2><p><b>Se quedan en este teléfono:</b> tu perfil, respuestas de salud, comidas, peso, medidas y entrenamientos. No hay cuenta ni servidor.</p><p><b>Salen del teléfono</b> solo si tú lo pides: la palabra que buscas o el número de un código de barras van a Open Food Facts. La cámara se usa sin enviar imágenes. Además, GitHub entrega la app y ve tu dirección de internet, como cualquier página.</p>
+    <section><h2>Tus datos</h2><p><b>Se quedan en este teléfono:</b> tu perfil, respuestas de salud, comidas, peso, medidas y entrenamientos. No hay cuenta ni servidor.</p><p><b>Salen del teléfono</b> solo si tú lo pides: la palabra que buscas o el número de un código de barras van a Open Food Facts. La cámara y las fotos se usan dentro del teléfono: no se envían ni se guardan. Además, GitHub entrega la app y ve tu dirección de internet, como cualquier página.</p>
       <div class="apilado"><button class="secundario" data-accion="exportar">Guardar un respaldo</button><label class="secundario archivo">Recuperar un respaldo<input type="file" id="importar" accept="application/json,.json"></label><button class="secundario" data-accion="rehacer">Cambiar todas mis respuestas</button><button class="peligro" data-accion="borrartodo">Borrar todos mis datos</button></div><p class="nota">El respaldo es un archivo sin contraseña e incluye tus respuestas de salud. Guárdalo en un lugar privado.</p></section>
-    <section><details class="estudios"><summary><h2>En qué se basa la app</h2></summary><p class="nota">Los estudios muestran promedios: tu resultado puede ser otro. Ningún profesional ha revisado ni certificado esta app. Orienta, y no reemplaza a un profesional de salud.</p><ul class="fuentes">${FUENTES.map(f => `<li><a href="${f.url}" target="_blank" rel="noopener">${f.tema}</a><span>${f.dice}</span><span><b>Límites:</b> ${f.limite}</span></li>`).join('')}</ul><p class="nota">Productos envasados: © colaboradores de <a href="https://cl.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, bajo licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. Los cargan voluntarios, pueden tener errores y no sirven para fines médicos. <a href="datos/productos-cl.txt" download>Descargar la base que usa la app</a>.</p></details></section>`;
+    <section><details class="estudios"><summary><h2>En qué se basa la app</h2></summary><p class="nota">Los estudios muestran promedios: tu resultado puede ser otro. Ningún profesional ha revisado ni certificado esta app. Orienta, y no reemplaza a un profesional de salud.</p><ul class="fuentes">${FUENTES.map(f => `<li><a href="${f.url}" target="_blank" rel="noopener">${f.tema}</a><span>${f.dice}</span><span><b>Límites:</b> ${f.limite}</span></li>`).join('')}</ul><p class="nota">Productos envasados: © colaboradores de <a href="https://cl.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, bajo licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a>. Los cargan voluntarios, pueden tener errores y no sirven para fines médicos. <a href="datos/productos-cl.txt" download>Descargar la base que usa la app</a>.</p><p class="nota">IA de fotos: <a href="https://github.com/microsoft/Cream/tree/main/TinyCLIP" target="_blank" rel="noopener">TinyCLIP</a>, © Microsoft, <a href="datos/ojo-licencia.txt" target="_blank">licencia MIT</a>.</p></details></section>`;
 }
 
 /* ---------- Anotar comida ---------- */
@@ -411,10 +413,14 @@ function dibujarHoja(paso = true) {
       ${H.cargando ? `<p class="nota" role="status">Buscando el producto ${esc(H.codigo)}…</p>` : ''}${H.error ? `<p class="error" role="alert">${esc(H.error)}</p><div class="apilado">${H.codigo ? '<button class="principal" data-accion="crearcodigo">Crearlo con su etiqueta</button>' : ''}${hayCamara() ? `<button class="secundario" data-accion="codigo">${H.codigo ? 'Escanear otra vez' : 'Abrir la cámara'}</button>` : ''}</div>` : ''}
       <label class="secundario ancho archivo">🖼️ Usar una foto del código<input type="file" accept="image/*" data-fotocodigo ${H.cargando ? 'disabled' : ''}></label>
       <form id="codigo"><label>O escribe los números bajo las barras<input name="codigo" inputmode="numeric" maxlength="20" autocomplete="off" value="${esc(H.codigo || '')}" placeholder="780…"></label><button class="secundario ancho" ${H.cargando ? 'disabled' : ''}>${H.cargando ? 'Buscando…' : 'Buscar producto'}</button></form>`; }
-  // Solo con el servidor propio activo. La persona autoriza cada foto y confirma cada alimento.
-  if (H.modo === 'foto') { titulo = 'Foto de tu plato'; c = `<img class="foto ${H.cargando ? 'mira' : ''}" src="${H.foto}" alt="Foto de tu comida"><label>¿Qué es? <small>Opcional</small><input id="nota" value="${esc(H.nota)}" maxlength="200" placeholder="Arroz con pollo"></label><label class="interruptor"><input type="checkbox" id="autorizo" ${H.autorizo ? 'checked' : ''}><span><b>Autorizo enviar esta foto</b>Va a nuestro servidor y a un servicio de IA para reconocer los alimentos. Que no salgan personas ni documentos.</span></label><p class="error" role="alert">${esc(H.error || '')}</p><button class="principal ancho" data-accion="analizar" ${H.cargando ? 'disabled' : ''}>${H.cargando ? 'Mirando tu plato…' : 'Reconocer alimentos'}</button><button class="secundario ancho" data-accion="volver">Prefiero buscarlos a mano</button>`; }
-  if (H.modo === 'propuestas') { titulo = '¿Es esto?'; c = `<p>La IA puede equivocarse y no ve los ingredientes escondidos. Confirma solo lo que sea correcto.</p>${H.propuestas.map((x, i) => `<fieldset class="propuesta"><legend>${esc(x.nombre)}</legend><p class="nota">Seguridad ${x.confianza}. Entre ${x.desde} y ${x.hasta} g.${x.noSeVe.length ? ` No se puede saber si lleva: ${esc(x.noSeVe.join(', '))}.` : ''}</p>
-      ${x.opciones.length ? `<label>Alimento<select data-propuesta="${i}"><option value="">Elige uno</option>${x.opciones.map(o => `<option value="${esc(o.id)}" ${x.elegido === o.id ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}</select></label><label>Cantidad (g)<input inputmode="decimal" data-cantidad="${i}" value="${x.gramos}"></label>${x.elegido ? advertencia(buscarId(x.elegido)) : ''}` : '<p>No está en la app. Búscalo con otro nombre o créalo.</p>'}</fieldset>`).join('')}<p class="error" role="alert"></p><button class="principal ancho" data-accion="confirmarfoto">Sumar lo confirmado</button><button class="secundario ancho" data-accion="volver">Buscar a mano</button>`; }
+  // La foto se mira dentro del teléfono y no se guarda. La IA propone y la persona elige.
+  if (H.modo === 'foto') { titulo = 'Foto de tu comida'; c = `<img class="foto ${H.cargando ? 'mira' : ''}" src="${H.foto}" alt="Foto de tu comida">
+      ${H.cargando ? `<p role="status">${H.bajando ? 'Bajando la IA. Solo pasa una vez.' : 'Mirando tu foto…'}</p>${H.bajando ? '<progress id="bajada" max="1" value="0" aria-label="Avance de la descarga"></progress>' : ''}` : H.falta ? `<h3>Falta bajar la IA</h3><p>Pesa ${IA.MODELO.megas} MB y se baja una sola vez, ojalá con wifi. Después funciona sin internet y <b>tus fotos no salen del teléfono</b>.</p><button class="principal ancho" data-accion="bajaria">Bajar la IA</button>` : ''}
+      <p class="error" role="alert">${esc(H.error || '')}</p>${H.error && !H.falta ? '<button class="principal ancho" data-accion="mirarfoto">Probar otra vez</button>' : ''}${H.cargando ? '' : '<button class="secundario ancho" data-accion="volver">Buscar a mano</button>'}`; }
+  if (H.modo === 'propuestas') { titulo = '¿Qué es?'; const r = H.propuestas; c = `<img class="foto chica" src="${H.foto}" alt="Foto de tu comida">
+      <p>${r.esComida ? r.segura ? 'Esto es lo que más se parece. Marca lo que haya en tu plato.' : 'No está claro. Estas son las más parecidas: marca solo si alguna es correcta.' : 'No parece comida. Si lo es, elige de la lista o búscala a mano.'}</p>
+      <div class="opciones propuestas">${r.opciones.map((x, i) => { const v = R.revisar(x.a, dieta()); return `<button class="opcion" data-accion="marcar" data-i="${i}" aria-pressed="${x.elegido}"><i aria-hidden="true">${esc(x.a.icono)}</i><div><b>${esc(x.a.nombre)}</b>${v.estado === 'evitar' ? `<span class="marca-evita">${esc(R.explicar(v))}</span>` : v.estado === 'dudoso' ? '<span>No conocemos todos sus ingredientes.</span>' : ''}</div></button>`; }).join('')}</div>
+      <p class="nota">La IA puede equivocarse. No ve ingredientes escondidos ni alérgenos, y la cantidad la pones tú en el paso siguiente.</p><p class="error" role="alert"></p><button class="principal ancho" data-accion="confirmarfoto">Seguir con lo marcado</button><button class="secundario ancho" data-accion="volver">Ninguna, buscar a mano</button>`; }
   const aviso = $('#aviso'); if (hoja.contains(aviso)) document.body.append(aviso);
   hoja.innerHTML = `<header><h2>${titulo}</h2><button class="quitar" data-accion="cerrar" aria-label="Cerrar">×</button></header>
     ${bloques ? `<div class="bloques">${Object.entries(K.BLOQUES).map(([id, n]) => `<button data-b="${id}" data-accion="bloque" data-bloque="${id}" aria-pressed="${id === H.bloque}"><i aria-hidden="true">${EMOJI[id]}</i>${n}</button>`).join('')}</div>` : ''}
@@ -478,7 +484,7 @@ function resultados() {
   } else if (H.cat) c = grupoLista(CATEGORIAS[H.cat][0], CATALOGO.filter(a => a.cat === H.cat));
   else {
     const antes = H.antes = G.comidasAnteriores(S.registros, H.bloque, hoy, 3), rec = S.recientes.map(id => todos().find(a => a.id === id)).filter(Boolean).slice(0, 8), comunes = { desayuno: ['x-marraqueta', 'x-palta', 'x-huevos-revueltos', 'x-yogur-batido-frutilla', 'x-milo-en-polvo', 'x-chocapic', 'x-cafe-con-leche', 'x-platano'], almuerzo: ['x-pollo-con-arroz', 'x-cazuela-de-vacuno', 'x-lentejas-guisadas', 'x-tallarines-con-salsa-bolonesa', 'x-ensalada-chilena', 'x-pure-con-carne', 'x-pastel-de-choclo', 'x-coca-cola'], once: ['x-marraqueta', 'x-palta-molida', 'x-queso-gauda-laminado', 'x-jamon-de-pavo', 'x-te-con-azucar', 'x-pan-con-huevo-marraqueta', 'x-manjar', 'x-completo-italiano'], cena: ['x-pollo-con-arroz', 'x-ensalada-chilena', 'x-lentejas-guisadas', 'x-huevos-revueltos', 'x-cazuela-de-vacuno', 'x-pure-con-carne', 'x-platano'], extra: ['x-platano', 'x-manzana', 'x-barra-de-cereal', 'x-yogur-protein-soprole-batido', 'x-super-8', 'x-almendras', 'x-leche-con-milo', 'x-galletas-triton-vainilla'] }[H.bloque];
-    c = `<div class="accesos">${iaActiva() && permisos().metas ? '<label class="archivo"><i>📷</i>Tomar foto<input type="file" accept="image/*" capture="environment" data-foto></label><label class="archivo"><i>🖼️</i>Elegir foto<input type="file" accept="image/*" data-foto></label>' : ''}<button data-accion="codigo"><i>🏷️</i>Código de barras</button><button data-accion="crear"><i>✏️</i>Crear alimento</button><button data-accion="manual"><i>🔢</i>${conNumeros() ? 'Calorías a mano' : 'Anotar a mano'}</button></div>
+    c = `<div class="accesos">${IA.puedeUsarse() ? '<label class="archivo"><i>📷</i>Tomar foto<input type="file" accept="image/*" capture="environment" data-foto></label><label class="archivo"><i>🖼️</i>Elegir foto<input type="file" accept="image/*" data-foto></label>' : ''}<button data-accion="codigo"><i>🏷️</i>Código de barras</button><button data-accion="crear"><i>✏️</i>Crear alimento</button><button data-accion="manual"><i>🔢</i>${conNumeros() ? 'Calorías a mano' : 'Anotar a mano'}</button></div>
       ${repetir('Lo que comiste antes', antes, 'antes')}${repetir('Tus platos guardados', S.favoritos.slice(0, 8), 'fav')}${grupoLista('Lo que más anotas', rec)}${grupoLista('Tus alimentos', S.propios.filter(a => !rec.includes(a)).slice(0, 8))}${grupoLista('Para partir', comunes.map(id => CATALOGO.find(a => a.id === id)).filter(a => a && !rec.includes(a) && R.revisar(a, dieta()).estado !== 'evitar'))}`;
   }
   r.innerHTML = c;
@@ -512,6 +518,18 @@ const cambiarPorcion = d => { const a = buscarId(H.id), paso = a.porcion / 2; H.
 const platoIdea = () => { const c = H.idea; return { nombre: c.nombre, icono: conIcono(c)[0].icono, origen: 'receta', kcal: c.kcal, p: c.p, c: c.c, g: c.g }; };
 const refrescar = () => { const y = scrollY; dibujar(); scrollTo(0, y); };
 const guardarFavorito = (nombre, items) => { S.favoritos = [{ id: `f-${Date.now()}`, nombre: nombre.slice(0, 60), items: items.map((x, i) => ({ id: `i-${i}`, bloque: H.bloque, nombre: x.nombre, icono: x.icono, ...(x.gramos ? { gramos: x.gramos } : {}), ...(x.ml ? { ml: true } : {}), kcal: enteroONada(x.kcal), p: enteroONada(x.p), c: enteroONada(x.c), g: enteroONada(x.g), origen: x.origen || 'persona' })) }, ...S.favoritos].slice(0, 100); guardar(); avisar('Plato guardado. Lo verás al anotar comida.'); };
+// Si la IA no está en el teléfono, primero pregunta antes de bajarla.
+async function mirarFoto(bajar = false) {
+  const este = H, sigue = () => H === este && hoja.open && este.modo === 'foto', pinta = () => { if (sigue()) dibujarHoja(false); }; if (este.cargando) return;
+  este.error = ''; este.cargando = true; este.bajando = bajar; este.falta = false; pinta();
+  try {
+    let modelo; if (bajar) { modelo = await IA.bajarModelo(k => { const b = $('#bajada'); if (b && H === este) b.value = k; }); este.bajando = false; pinta(); }
+    else if (!await IA.estaBajada()) { este.falta = true; este.cargando = false; return pinta(); }
+    const r = await IA.reconocer(este.vistas, modelo); este.propuestas = { ...r, opciones: r.opciones.map(x => ({ a: CATALOGO.find(a => a.nombre === x.nombre), elegido: false })).filter(x => x.a) };
+    if (sigue()) este.modo = 'propuestas';
+  } catch (e) { este.error = e.message; este.falta = bajar; }
+  este.cargando = false; este.bajando = false; if (H === este && hoja.open && ['foto', 'propuestas'].includes(este.modo)) dibujarHoja();
+}
 const ACCIONES = {
   habito(b) { revisarFecha(); const l = S.habitosDia[hoy] || [], id = b.dataset.id; S.habitosDia[hoy] = l.includes(id) ? l.filter(x => x !== id) : [...l, id]; guardar(); refrescar(); $(`[data-accion=habito][data-id="${id}"]`)?.focus({ preventScroll: true }); },
   progreso() { pestana = 'progreso'; dibujar('entra-der'); scrollTo(0, 0); }, volverhoy() { pestana = 'hoy'; dibujar('entra-izq'); scrollTo(0, 0); },
@@ -521,7 +539,10 @@ const ACCIONES = {
   cambiarejercicio(b) { abrirHoja(null, 'alternativas', { id: b.dataset.id }); },
   elegirejercicio(b) { const c = S.perfil.cambios ||= {}, de = Object.keys(c).find(k => c[k] === H.id) || H.id; if (de === b.dataset.id) delete c[de]; else c[de] = b.dataset.id; guardar(); cerrarHoja().then(refrescar); avisar('Ejercicio cambiado.'); },
   codigolinea() { buscarBarras(H.codigo, true); },
-  confirmarfoto() { const x = H.propuestas.filter(y => y.elegido && y.gramos > 0); if (!x.length) return void ($('#hoja .error').textContent = 'Elige al menos un alimento, o búscalo a mano.'); H.plato.push(...x.map(y => servir(buscarId(y.elegido), y.gramos))); H.modo = 'plato'; dibujarHoja(); },
+  marcar(b) { const x = H.propuestas.opciones[+b.dataset.i]; x.elegido = !x.elegido; b.setAttribute('aria-pressed', x.elegido); },
+  confirmarfoto() { const x = H.propuestas.opciones.filter(y => y.elegido); if (!x.length) return void ($('#hoja .error').textContent = 'Marca al menos una, o busca a mano.'); H.plato.push(...x.map(y => servir(y.a))); H.vistas = null; H.modo = 'plato'; dibujarHoja(); },
+  mirarfoto() { mirarFoto(); }, bajaria() { mirarFoto(true); },
+  async quitaria() { await IA.borrarModelo(); avisar('IA borrada de este teléfono.'); if (pestana === 'perfil') refrescar(); },
   atras() { if (S.paso) S.paso--; else { S.borrador = structuredClone(S.perfil); editando = false; tramo = ''; S.paso = 0; return dibujar('entra-izq'); } guardarBorrador(); vistaCuestionario('', 'entra-izq'); },
   agregar(b) { abrirHoja(b.dataset.bloque); }, cerrar: cerrarHoja,
   bloque(b) { H.bloque = b.dataset.bloque; if (['inicio', 'plato'].includes(H.modo)) dibujarHoja(false); else hoja.querySelectorAll('[data-accion=bloque]').forEach(x => x.setAttribute('aria-pressed', x === b)); },
@@ -542,17 +563,6 @@ const ACCIONES = {
     const este = H, q = H.q.trim(); este.cargando = true; este.error = ''; resultados();
     try { este.linea = await buscarEnLinea(q); este.lineaDe = q; } catch (e) { este.error = e.message; }
     este.cargando = false; if (H === este && hoja.open && H.modo === 'inicio') resultados();
-  },
-  async analizar() {
-    const este = H; este.nota = $('#nota').value; este.autorizo = $('#autorizo').checked;
-    if (!este.autorizo) { este.error = 'Marca la autorización para enviar la foto, o busca los alimentos a mano.'; return dibujarHoja(false); }
-    este.cargando = true; este.error = ''; dibujarHoja(false);
-    try {
-      const r = await reconocer(este.foto, este.nota, { autorizado: true, mayorDeEdad: persona().edad >= 18 });
-      if (r.alimentos.length) { este.propuestas = proponer(r, q => buscarEn(CATALOGO, q, 5)); if (este.modo === 'foto') este.modo = 'propuestas'; }
-      else este.error = r.esComida ? 'No se distingue bien. Busca los alimentos a mano.' : 'No se ve comida en la foto. Prueba con otra o búscala a mano.';
-    } catch (e) { este.error = e.message; }
-    este.autorizo = false; este.cargando = false; if (H === este && hoja.open) dibujarHoja();
   },
   borrar(b) { const li = b.closest('li'); li.classList.add('sale'); setTimeout(() => { S.registros[hoy] = (S.registros[hoy] || []).filter(x => x.id !== b.dataset.id); guardar(); if (pestana === 'hoy') dibujar(); }, calma() ? 0 : 260); },
   veridea(b) { abrirHoja(b.dataset.bloque, 'idea', { idea: ideaDe(b.dataset.bloque) }); },
@@ -579,7 +589,7 @@ const ACCIONES = {
     if (navigator.canShare?.({ files: [archivo] })) { try { await navigator.share({ files: [archivo] }); } catch { /* canceló */ } return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(archivo); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
-  borrartodo() { if (confirm('¿Borrar todos tus datos de este teléfono? No se puede deshacer. Los respaldos que guardaste aparte no se borran.')) { D.borrarTodo(almacen); location.reload(); } },
+  borrartodo() { if (confirm('¿Borrar todos tus datos de este teléfono? No se puede deshacer. Los respaldos que guardaste aparte no se borran.')) { D.borrarTodo(almacen); IA.borrarModelo().finally(() => location.reload()); } },
 };
 let editando = false;
 document.addEventListener('click', e => {
@@ -616,7 +626,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   const t = e.target;
-  if ('foto' in t.dataset && t.files[0]) { try { H.foto = await prepararFoto(t.files[0]); H.modo = 'foto'; H.nota = ''; H.error = ''; dibujarHoja(); } catch { avisar('No se pudo abrir esa foto. Prueba con otra.'); } }
+  if ('foto' in t.dataset && t.files[0]) { const este = H; try { const f = await IA.leerFotoComida(t.files[0]); if (H !== este || !hoja.open) return; Object.assign(H, { foto: f.muestra, vistas: f.vistas, modo: 'foto', error: '', falta: false }); dibujarHoja(); mirarFoto(); } catch { avisar('No se pudo abrir esa foto. Prueba con otra.'); } }
   if ('fotocodigo' in t.dataset && t.files[0]) {
     const este = H, foto = t.files[0]; este.error = ''; este.codigo = ''; este.cargando = true; dibujarHoja(false);
     const c = await leerFoto(foto).catch(() => null); este.cargando = false; if (H !== este || !hoja.open || este.modo !== 'codigo') return;
@@ -627,8 +637,6 @@ document.addEventListener('change', async e => {
   if (t.dataset.anota) anotarSerie(t);
   if (t.id === 'tiempo-descanso') { if (t.value) S.perfil.descanso = +t.value; else delete S.perfil.descanso; guardar(); refrescar(); }
   if (t.id === 'sinnumeros') { S.perfil.sinNumeros = t.checked; previo = null; guardar(); refrescar(); avisar(t.checked ? 'Calorías y peso ocultos.' : 'Calorías y peso a la vista.'); }
-  if (t.dataset.propuesta) { H.propuestas[+t.dataset.propuesta].elegido = t.value || null; dibujarHoja(false); }
-  if (t.dataset.cantidad) { const g = numero(t.value); H.propuestas[+t.dataset.cantidad].gramos = g >= 1 && g <= 3000 ? g : 0; if (!g) avisar('Escribe los gramos con números.'); }
   if (t.id === 'voz') { S.nombreVoz = t.value; guardar(); ACCIONES.probarvoz(); }
   if (t.id === 'importar' && t.files[0]) {
     try {
@@ -671,6 +679,7 @@ function dibujar(entrar = '') {
   if (!S.perfil) return vistaCuestionario();
   pintarCielo(); pararVideos(); if (!hoja.open) callar(); document.body.classList.remove('con-cielo');
   const app = $('#app'); app.className = ''; app.innerHTML = VISTAS[pestana](); void app.offsetWidth; app.className = entrar; $('#tabs').hidden = false;
+  if (pestana === 'perfil') IA.estaBajada().then(si => { const b = $('#quitar-ia'); if (si && b) { b.hidden = false; $('#estado-ia').textContent = `Ya está en este teléfono y ocupa ${IA.MODELO.megas} MB.`; } });
   if (pestana === 'rutina') montarVideos(); else if (!$('#descanso').hidden) { clearInterval(reloj); $('#descanso').hidden = true; }
   $('#tabs').style.setProperty('--n', { hoy: 0, progreso: 0, plan: 1, rutina: 3, perfil: 4 }[pestana]);
   $$('#tabs [data-tab]').forEach(b => b.dataset.tab === (pestana === 'progreso' ? 'hoy' : pestana) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));

@@ -71,7 +71,7 @@ const F = [
   ['chia', 'Chía', 480, 17, 40, 31, 30, '2 cucharadas', '', 'Despensa'],
   ['almendras', 'Almendras', 590, 21, 21, 50, 20, '1 puñado', 'nuez', 'Despensa'],
   ['cacao', 'Cacao amargo', 330, 22, 33, 13, 10, '1 cucharada', '', 'Despensa'],
-  ['hummus', 'Hummus', 170, 7, 15, 9.5, 80, '4 cucharadas', '', 'Despensa'],
+  ['hummus', 'Hummus', 192, 6.9, 16, 9.7, 80, '4 cucharadas', '', 'Despensa'],
   ['pita', 'Pan pita', 275, 9, 55, 1.2, 75, '1 unidad', 'gluten', 'Pan y cereales'],
   ['tortillatrigo', 'Tortilla de trigo', 300, 8, 50, 7.5, 70, '2 unidades', 'gluten', 'Pan y cereales'],
   ['pavo', 'Pechuga de pavo cocida', 150, 29, 0, 3.5, 140, '1 filete', 'carne', 'Carnes y proteínas', 'Pechuga de pavo', 1.35],

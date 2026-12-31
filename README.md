@@ -24,7 +24,8 @@ App personal de comida y ejercicio para iPhone. Es una app web instalable (PWA),
 | `js/clase.js` | Reproductor de clases con la voz del teléfono |
 | `js/figura.js` | Mini videos: entrenador animado en 3D |
 | `js/frutas.js` | Dibujo de la fruta que se llena |
-| `js/ia.js`, `servidor-ia/` | Reconocer alimentos en fotos. **Apagado** |
+| `js/ia.js`, `js/ojo.js`, `js/ojo-hilo.js` | IA de fotos dentro del teléfono: bajarla, mirar la foto y proponer |
+| `datos/ojo-1.bin` | El modelo (40 MB). Lo crea `herramientas/ia/crear-modelo.py` |
 | `js/app.js` | Pantallas y botones |
 | `js/barras.js` | Lector de códigos de barras con la cámara |
 | `js/fuentes.js` | Estudios usados |
@@ -33,6 +34,7 @@ App personal de comida y ejercicio para iPhone. Es una app web instalable (PWA),
 - Los datos quedan solo en el teléfono. Ninguna clave va en el navegador.
 - Metas solo para adultos de 18 a 78 años sin situaciones de salud marcadas. El resto usa el modo de hábitos.
 - Lo que la app no conoce nunca se da por apto para alguien con alergias.
+- La IA de fotos es TinyCLIP (Microsoft, MIT), sin servidor ni clave. Solo propone nombres de `herramientas/ia/alimentos-ia.txt`: para enseñarle un plato, agrega una línea, vuelve a crear el modelo con otro número (`ojo-2.bin`) y actualiza `MODELO` en `js/ia.js`.
 - `(*)` en el código marca decisiones sin respaldo suficiente, pendientes de revisión profesional.
 - La fruta se llena con las calorías; al pasarse de la meta no hay rojo ni regaños.
 - Los valores de alimentos son aproximados. El ajuste automático según el peso está desactivado.
