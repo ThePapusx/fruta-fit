@@ -2,7 +2,7 @@
 
 App personal de comida y ejercicio para iPhone. Es una app web instalable (PWA), sin librerías.
 
-- Probar: `npm start` y abrir http://localhost:4173
+- Probar: `npm start` y abrir http://127.0.0.1:4173
 - Tests: `npm test` (lógica) y `npm run test:interfaz` (en Edge o Chrome, sin instalar nada)
 - Documentos: `AUDITORIA.md`, `EVIDENCIA_CIENTIFICA.md`, `PRUEBAS.md`, `PRIVACIDAD.md`, `PENDIENTES_PROFESIONALES.md`, `CAMBIOS.md`
 
