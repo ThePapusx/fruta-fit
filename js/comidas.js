@@ -1,5 +1,6 @@
 import { sumar } from './calculos.js';
 import { IDEAS, pasosReceta } from './recetas.js';
+import { revisar, recetaPermitida, explicar, dietaDesde, nombreDe, reglas } from './restricciones.js';
 export { IDEAS };
 
 // Valores aproximados por 100 g de lo que se come (cocido cuando corresponde).
@@ -92,18 +93,34 @@ const F = [
   ['jamon', 'Jamón de pavo', 105, 17, 3, 3, 40, '2 láminas', 'carne', 'Carnes y proteínas'],
   ['queso', 'Queso gauda', 356, 25, 2, 27, 30, '1 lámina', 'lacteo', ''],
 ];
-export const ALIMENTOS = Object.fromEntries(F.map(([id, nombre, kcal, p, c, g, porcion, medida, tags, pasillo, compra, factor]) =>
-  [id, { id, nombre, kcal, p, c, g, porcion, medida, tags: tags.split(' ').filter(Boolean), pasillo, compra: compra || nombre, factor: factor || 1 }]));
+// Composición de cada ingrediente. contiene = siempre. puede = según la marca o por contaminación cruzada.
+const CONTIENE = {
+  marraqueta: 'gluten', integral: 'gluten', avena: 'gluten', granola: 'gluten nuez', fideos: 'gluten', mote: 'gluten', cuscus: 'gluten', harinatostada: 'gluten', pita: 'gluten', tortillatrigo: 'gluten',
+  mani: 'mani', nueces: 'nuez', almendras: 'nuez', tofu: 'soya legumbre', soya: 'soya', hummus: 'sesamo legumbre', lentejas: 'legumbre', porotos: 'legumbre', garbanzos: 'legumbre',
+  atun: 'pescado', jurel: 'pescado', salmon: 'pescado', merluza: 'pescado', reineta: 'pescado', camaron: 'marisco', huevo: 'huevo animal', miel: 'miel animal',
+  pollo: 'carne', truto: 'carne', pavo: 'carne', posta: 'carne vacuno', molida: 'carne vacuno', cerdo: 'carne cerdo', jamon: 'carne',
+  leche: 'lacteo animal', yogur: 'lacteo animal', griego: 'lacteo animal', quesillo: 'lacteo animal', quesofresco: 'lacteo animal', mantecoso: 'lacteo animal', ricotta: 'lacteo animal', queso: 'lacteo animal',
+  completo: 'gluten carne cerdo huevo', empanada: 'gluten carne vacuno huevo', pizza: 'gluten lacteo', hamburguesa: 'gluten carne vacuno', cazuela: 'carne', galletas: 'gluten',
+};
+const PUEDE = {
+  marraqueta: 'lacteo soya sesamo huevo', integral: 'lacteo soya sesamo huevo nuez mani', pita: 'lacteo soya sesamo', tortillatrigo: 'lacteo soya', tortillamaiz: 'gluten soya', avena: 'soya nuez mani lacteo', granola: 'mani soya sesamo lacteo miel', quinoa: 'gluten', harinatostada: 'soya nuez mani',
+  fideos: 'huevo soya', cuscus: 'soya', mote: 'soya', arroz: '', mani: 'nuez soya sesamo', nueces: 'mani sesamo', almendras: 'mani sesamo', chia: 'gluten sesamo nuez mani', cacao: 'lacteo soya nuez mani gluten', hummus: 'gluten soya lacteo', tofu: 'gluten', soya: 'gluten nuez',
+  lentejas: 'gluten soya', porotos: 'gluten soya', garbanzos: 'gluten soya', atun: 'soya', jurel: 'soya', salsatomate: 'gluten soya lacteo', jamon: 'gluten soya lacteo huevo cerdo', camaron: 'pescado', salmon: 'marisco', merluza: 'marisco', reineta: 'marisco',
+  completo: 'lacteo soya sesamo', empanada: 'lacteo soya', pizza: 'carne cerdo soya', hamburguesa: 'lacteo huevo soya sesamo', papasfritas: 'gluten lacteo huevo', cazuela: 'gluten lacteo huevo', galletas: 'lacteo huevo soya nuez mani sesamo',
+};
+// Vienen con etiqueta: la app siempre recuerda leerla.
+const CON_ETIQUETA = new Set('marraqueta integral tortillamaiz avena granola arroz fideos quinoa lentejas porotos garbanzos mani nueces aceite atun jurel tofu leche yogur griego quesillo soya mote cuscus harinatostada salsatomate miel chia almendras cacao hummus pita tortillatrigo camaron quesofresco mantecoso ricotta molida jamon queso completo empanada pizza hamburguesa papasfritas cazuela bebida galletas'.split(' '));
+// Cuánto hay que comprar para obtener la parte que se come (cáscaras, cuescos). Aproximado (*).
+const COMPRAR = { platano: 1.5, naranja: 1.4, palta: 1.35, manzana: 1.1, pera: 1.1, kiwi: 1.2, durazno: 1.15, zapallo: 1.25, choclo: 1.6, cebolla: 1.1, zanahoria: 1.1, pimenton: 1.2, betarraga: 1.2, pepino: 1.1, repollo: 1.2, ensalada: 1.2, brocoli: 1.4, papa: 1.2, camote: 1.25, frutilla: 1.05, uva: 1.05, huevo: 1 };
+const palabras = t => (t || '').split(' ').filter(Boolean);
+export const ALIMENTOS = Object.fromEntries(F.map(([id, nombre, kcal, p, c, g, porcion, medida, , pasillo, compra, factor]) =>
+  [id, { id, nombre, kcal, p, c, g, porcion, medida, contiene: palabras(CONTIENE[id]), puede: palabras(PUEDE[id]), envasado: CON_ETIQUETA.has(id), completo: true, pasillo, compra: compra || nombre, factor: COMPRAR[id] || factor || 1 }]));
 
 export function nutrientes(id, gramos) {
   const a = ALIMENTOS[id], k = gramos / 100;
   return { kcal: Math.round(a.kcal * k), p: Math.round(a.p * k), c: Math.round(a.c * k), g: Math.round(a.g * k) };
 }
 
-export const RESTRICCIONES = [
-  ['lacteo', 'Lácteos'], ['gluten', 'Gluten'], ['huevo', 'Huevo'], ['nuez', 'Maní y frutos secos'],
-  ['pescado', 'Pescado'], ['carne', 'Carnes'],
-];
 export const PRESUPUESTOS = [
   [1, 'Bajo', 'Legumbres, huevos, avena, jurel, fruta de temporada'],
   [2, 'Medio', 'Suma pollo, atún, palta y yogur griego'],
@@ -111,56 +128,69 @@ export const PRESUPUESTOS = [
 ];
 export const BLOQUES = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', once: 'Once', cena: 'Cena', extra: 'Colación' };
 
-// Cuestionario. Cada respuesta: [texto, grupo, consejo, contiene]
-// mas = súmalo más seguido · modera = cuida cantidad o frecuencia · vez = mejor de vez en cuando
+// Hábitos: [texto, grupo, consejo, contiene, puede contener, otras ideas]
+// mas = va bien seguido · modera = cuida cantidad o frecuencia · vez = mejor de vez en cuando
+// El consejo no nombra otros alimentos. Los que propone van en "otras ideas", como ids de ALIMENTOS, y se filtran igual que las recetas.
+// No cambies el orden: las respuestas se guardan por posición. Agrega las nuevas al final.
 const pan = [
-  ['Pan blanco o marraqueta', 'modera', 'Una unidad está bien. Cámbialo por integral algunos días y ponle proteína.', 'gluten'],
-  ['Pan integral', 'mas', 'Aporta fibra y llena más que el blanco.', 'gluten'],
-  ['Huevos', 'mas', 'Proteína completa, barata y rápida.', 'huevo'],
-  ['Palta', 'mas', 'Grasa de buena calidad. Media unidad por comida es una porción.', ''],
-  ['Queso', 'modera', 'Tiene proteína y calcio, pero también sal. Una o dos láminas; el quesillo es buen cambio.', 'lacteo'],
-  ['Jamón, vienesas o cecinas', 'vez', 'Son carnes procesadas. Huevo, pollo o atún son mejores para el día a día.', 'carne'],
+  ['Pan blanco o marraqueta', 'modera', 'Acompáñalo con algo que tenga proteína para que te llene más.', 'gluten', 'lacteo soya sesamo huevo', ['integral', 'huevo', 'palta']],
+  ['Pan integral', 'mas', 'Aporta más fibra que el blanco.', 'gluten', 'lacteo soya sesamo huevo nuez mani', []],
+  ['Huevos', 'mas', 'Aportan proteína y son rápidos de preparar.', 'huevo animal', '', []],
+  ['Palta', 'mas', 'Aporta grasas insaturadas. Media unidad es una porción.', '', '', []],
+  ['Queso', 'modera', 'Tiene proteína y calcio, y también sal.', 'lacteo animal', '', ['quesillo']],
+  ['Jamón, vienesas o cecinas', 'vez', 'Son carnes procesadas y suelen tener sellos de advertencia.', 'carne cerdo', 'gluten soya lacteo huevo', ['huevo', 'pollo', 'atun', 'hummus']],
 ];
 export const CUESTIONARIO = {
   desayuno: [...pan,
-    ['Avena', 'mas', 'Energía que dura toda la mañana.', 'gluten'],
-    ['Leche o yogur sin azúcar', 'mas', 'Suman proteína y calcio.', 'lacteo'],
-    ['Fruta', 'mas', 'Entera es mejor que en jugo.', ''],
-    ['Cereales azucarados', 'vez', 'Tienen mucha azúcar y poca proteína. Prueba avena con fruta.', 'gluten'],
-    ['Jugo, bebida o té con azúcar', 'modera', 'Baja el azúcar de a poco: el gusto se acostumbra.', ''],
-    ['Casi nunca desayuno', 'modera', 'No es obligatorio, pero si te cuesta llegar a tu meta te ayuda mucho.', '']],
+    ['Avena', 'mas', 'Es un cereal integral y aporta fibra.', 'gluten', 'soya nuez mani lacteo', []],
+    ['Leche o yogur sin azúcar', 'mas', 'Las guías chilenas los recomiendan en todas las etapas de la vida.', 'lacteo animal', '', []],
+    ['Fruta', 'mas', 'Entera aporta más fibra que en jugo.', '', '', []],
+    ['Cereales azucarados', 'vez', 'Suelen tener mucha azúcar.', 'gluten', 'lacteo soya nuez mani miel', ['avena', 'platano']],
+    ['Jugo, bebida o té con azúcar', 'modera', 'Puedes bajar el azúcar de a poco. Las guías chilenas proponen agua para el día a día.', '', '', []],
+    ['Casi nunca desayuno', 'modera', 'No es obligatorio. Si te da hambre a media mañana, deja algo simple a mano.', '', '', []]],
   almuerzo: [
-    ['Arroz, fideos o papas', 'modera', 'Son buena energía. Que ocupen cerca de un cuarto del plato, o más si buscas subir.', ''],
-    ['Porotos, lentejas o garbanzos', 'mas', 'Proteína y fibra a bajo precio. Apunta a dos o tres veces por semana.', ''],
-    ['Pollo o pavo', 'mas', 'Proteína magra que sirve para todo.', 'carne'],
-    ['Pescado', 'mas', 'Dos veces por semana es una buena meta. El jurel en lata también cuenta.', 'pescado'],
-    ['Carne roja', 'modera', 'Aporta hierro. Una a tres veces por semana, en cortes con poca grasa.', 'carne'],
-    ['Ensaladas o verduras', 'mas', 'Intenta que sean la mitad del plato.', ''],
-    ['Cazuela o comida casera', 'mas', 'Muy completa. Agrégale ensalada.', ''],
-    ['Frituras', 'vez', 'Al horno o en freidora de aire quedan con mucho menos aceite.', ''],
-    ['Completos, pizza o comida rápida', 'vez', 'Disfrútalos cuando toque; que no sean el almuerzo de todos los días.', ''],
-    ['Bebidas azucaradas', 'vez', 'Suman azúcar sin quitar el hambre. Agua o versión sin azúcar en el día a día.', ''],
-    ['A veces me salto el almuerzo', 'modera', 'Deja algo listo la noche anterior para los días apurados.', '']],
+    ['Arroz, fideos o papas', 'modera', 'Son buena energía. Acompáñalos con verduras.', '', 'gluten huevo soya', []],
+    ['Porotos, lentejas o garbanzos', 'mas', 'Las guías chilenas invitan a comerlos todas las veces que puedas.', 'legumbre', 'gluten soya', []],
+    ['Pollo o pavo', 'mas', 'Aportan proteína con poca grasa.', 'carne', '', []],
+    ['Pescado', 'mas', 'Las guías chilenas invitan a comer más, de lugares autorizados. En lata también cuenta.', 'pescado', 'marisco', []],
+    ['Carne roja', 'modera', 'Aporta hierro y proteína. Prefiere cortes con poca grasa.', 'carne vacuno', '', []],
+    ['Ensaladas o verduras', 'mas', 'Mientras más colores, mejor.', '', '', []],
+    ['Cazuela o comida casera', 'mas', 'Cocinar en casa te deja elegir los ingredientes.', 'carne', 'gluten lacteo huevo soya cerdo vacuno', []],
+    ['Frituras', 'vez', 'Al horno o en freidora de aire usan menos aceite.', '', 'gluten huevo lacteo soya pescado marisco', []],
+    ['Completos, pizza o comida rápida', 'vez', 'Se disfrutan igual si no son lo de todos los días.', 'gluten carne cerdo', 'lacteo huevo soya sesamo', []],
+    ['Bebidas azucaradas', 'vez', 'Para el día a día, las guías chilenas proponen agua.', '', '', []],
+    ['A veces me salto el almuerzo', 'modera', 'Deja algo listo la noche anterior para los días apurados.', '', '', []]],
   once: [...pan,
-    ['Atún, jurel o pollo', 'mas', 'Convierte la once en una comida completa.', 'pescado'],
-    ['Té o café', 'modera', 'Sin problema. Si te cuesta dormir, evita el café en la tarde.', ''],
-    ['Mermelada, manjar o miel', 'modera', 'Una cucharada basta. Mantequilla de maní o palta llenan más.', ''],
-    ['Galletas, queque o pasteles', 'vez', 'Déjalos para algo especial; fruta con yogur sirve para el antojo dulce.', 'gluten'],
-    ['Ceno una comida caliente', 'mas', 'Buena opción: así repartes mejor la proteína del día.', ''],
-    ['A veces no como nada en la noche', 'modera', 'Algo simple como yogur con avena te ayuda a llegar a tu meta.', '']],
+    ['Atún, jurel o pollo', 'mas', 'Convierten la once en una comida más completa.', 'pescado carne', 'soya', []],
+    ['Té o café', 'modera', 'Si te cuesta dormir, evita el café en la tarde.', '', '', []],
+    ['Mermelada, manjar o miel', 'modera', 'Una cucharada es una porción.', '', 'lacteo miel animal', ['palta', 'mani']],
+    ['Galletas, queque o pasteles', 'vez', 'Se disfrutan más cuando son algo especial.', 'gluten huevo lacteo animal', 'soya nuez mani sesamo miel', ['frutilla', 'yogur']],
+    ['Ceno una comida caliente', 'mas', 'Buena opción para repartir la comida en el día.', '', '', []],
+    ['A veces no como nada en la noche', 'modera', 'Si te da hambre más tarde, algo simple ayuda.', '', '', []]],
 };
+const opcion = ([texto, grupo, consejo, contiene, puede, ideas]) => ({ texto, grupo, consejo, ideas, nombre: texto, contiene: palabras(contiene), puede: palabras(puede), completo: true });
 
-export function analizarHabitos(respuestas, evita = []) {
-  const r = { mas: [], modera: [], vez: [] }, vistos = new Set();
-  for (const [bloque, elegidas] of Object.entries(respuestas)) for (const i of elegidas) {
-    const [texto, grupo, consejo] = CUESTIONARIO[bloque][i];
-    if (!vistos.has(texto)) { vistos.add(texto); r[grupo].push({ texto, consejo }); }
+// Revisa cada recomendación con las mismas reglas que las recetas. Lo que choca nunca sale como consejo:
+// se muestra aparte, para que la persona vea que lo marcó y que su restricción manda.
+export function analizarHabitos(respuestas = {}, dieta = {}) {
+  const r = { mas: [], modera: [], vez: [], sumar: [], conflicto: [] }, vistos = new Set();
+  const consejo = o => { const ok = o.ideas.map(id => ALIMENTOS[id]).filter(a => recetaPermitida([a], dieta)).map(a => a.nombre.toLowerCase()); return o.consejo + (ok.length ? ` Otras ideas: ${ok.join(', ')}.` : ''); };
+  for (const [bloque, elegidas] of Object.entries(respuestas)) for (const i of elegidas || []) {
+    const fila = CUESTIONARIO[bloque]?.[i]; if (!fila) continue; const o = opcion(fila); if (vistos.has(o.texto)) continue; vistos.add(o.texto);
+    const v = revisar(o, dieta);
+    if (v.estado === 'sinconflicto') r[o.grupo].push({ texto: o.texto, consejo: consejo(o) });
+    else r.conflicto.push({ texto: o.texto, estado: v.estado, consejo: v.estado === 'evitar' ? explicar(v) : puedeTraer(o, dieta) });
   }
-  // Cosas buenas que la persona no marcó y sí puede comer.
-  const sumar = [];
-  for (const ops of Object.values(CUESTIONARIO)) for (const [texto, grupo, consejo, tag] of ops)
-    if (grupo === 'mas' && !vistos.has(texto) && !evita.includes(tag)) { vistos.add(texto); sumar.push({ texto, consejo }); }
-  return { ...r, sumar: sumar.slice(0, 5) };
+  // Cosas que la persona no marcó y que no chocan con nada.
+  for (const ops of Object.values(CUESTIONARIO)) for (const fila of ops) {
+    const o = opcion(fila); if (o.grupo !== 'mas' || vistos.has(o.texto) || revisar(o, dieta).estado !== 'sinconflicto') continue;
+    vistos.add(o.texto); r.sumar.push({ texto: o.texto, consejo: consejo(o) });
+  }
+  r.sumar = r.sumar.slice(0, 5); return r;
+}
+function puedeTraer(o, dieta) {
+  const x = [...reglas(dieta).evitar].filter(([id, v]) => v.duro && o.puede.includes(id)).map(([id]) => nombreDe(id));
+  return x.length ? `Según la receta o la marca puede traer ${x.join(', ')}. Revisa la etiqueta antes de comerlo.` : explicar({ estado: 'dudoso' });
 }
 
 // Cómo se reparte la energía según lo que la persona come en la noche.
@@ -172,9 +202,10 @@ const REPARTO = {
 export const NOCHES = [['ambas', 'Once y también cena', 'Una once más liviana y un plato en la noche.'], ['once', 'Solo once', 'La once queda más contundente.'], ['cena', 'Solo cena', 'Un plato de comida en la noche.']];
 export const bloquesDe = p => Object.keys(REPARTO[p.noche] || REPARTO.ambas);
 
-export function ideasPosibles(bloque, presupuesto, evita = []) {
-  const ok = IDEAS[bloque].filter(([, , al]) => !Object.keys(al).some(id => ALIMENTOS[id].tags.some(t => evita.includes(t))));
-  const alcance = ok.filter(([, nivel]) => nivel <= presupuesto);
+// Recetas que no chocan con ninguna restricción. Si no alcanza el presupuesto se usan otras más caras; si no hay, la lista queda vacía.
+export function ideasPosibles(bloque, presupuesto, dieta = {}) {
+  const ok = IDEAS[bloque].filter(([, , al]) => recetaPermitida(Object.keys(al).map(id => ALIMENTOS[id]), dieta));
+  const alcance = ok.filter(([, nivel]) => nivel <= (presupuesto || 3));
   return alcance.length ? alcance : ok;
 }
 
@@ -186,35 +217,43 @@ const azar = semilla => { let x = semilla >>> 0; return () => { x = x + 0x6D2B79
 const semillaDe = t => [...String(t)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
 
 // Cada vuelta usa todas las ideas una vez, en otro orden. Al empezar otra vuelta, lo recién comido queda para el final.
-const memoria = new Map();
+const memoria = new Map(), claves = new WeakMap();
+const claveDieta = p => { const d = dietaDesde(p); return JSON.stringify([d.alergias, d.intolerancias, d.patron, d.culturales, d.preferencias]); };
+const llaveDe = (p, bloque, n) => { let k = claves.get(p); if (!k) claves.set(p, k = claveDieta(p)); return [bloque, n, p.presupuesto, p.noche, p.semilla, k].join('|'); };
 function vuelta(p, bloque, n) {
-  const llave = [bloque, n, p.presupuesto, p.noche, p.semilla, ...(p.evita || [])].join('|'); if (memoria.has(llave)) return memoria.get(llave);
-  const ideas = ideasPosibles(bloque, p.presupuesto, p.evita), L = ideas.length, r = azar(semillaDe(llave)), orden = [];
+  const llave = llaveDe(p, bloque, n); if (memoria.has(llave)) return memoria.get(llave);
+  const ideas = ideasPosibles(bloque, p.presupuesto, dietaDesde(p)), L = ideas.length, r = azar(semillaDe(llave)), orden = [];
   const previa = n > 0 ? vueltaSimple(p, bloque, n - 1) : [], recientes = new Set(previa.slice(-Math.floor(L / 2)));
   let quedan = ideas.map(x => [r() + (recientes.has(x) ? 1 : 0), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   // Almuerzo se decide primero; la once y la cena miran lo que ya se comió ese día.
   const antes = { once: ['desayuno', 'almuerzo'], cena: ['almuerzo', 'once'] }[bloque]?.filter(b => bloquesDe(p).includes(b)) || [];
   while (quedan.length) {
-    const dia = n * L + orden.length, hoy = antes.map(b => fuerte(ideaDelDia(p, b, dia))), ayer = fuerte(orden.at(-1) || previa.at(-1) || ideas[0]);
+    const dia = n * L + orden.length, hoy = antes.map(b => ideaDelDia(p, b, dia)).filter(Boolean).map(fuerte), ayer = fuerte(orden.at(-1) || previa.at(-1) || ideas[0]);
     const i = [x => !hoy.includes(fuerte(x)) && fuerte(x) !== ayer, x => !hoy.includes(fuerte(x)), x => fuerte(x) !== ayer, () => true].map(f => quedan.slice(0, Math.max(6, Math.ceil(L / 2))).findIndex(f)).find(k => k >= 0);
     orden.push(quedan.splice(i, 1)[0]);
   }
-  if (memoria.size > 400) memoria.clear(); memoria.set(llave, orden); return orden;
+  memoria.set(llave, orden); return orden;
 }
-const vueltaSimple = (p, bloque, n) => memoria.get([bloque, n, p.presupuesto, p.noche, p.semilla, ...(p.evita || [])].join('|')) || vuelta(p, bloque, n);
-const EPOCA = 20800; // punto de partida para contar vueltas: evita recalcular miles de días
+const vueltaSimple = (p, bloque, n) => memoria.get(llaveDe(p, bloque, n)) || vuelta(p, bloque, n);
+const EPOCA = 20800; // punto de partida para contar vueltas
 function ideaDelDia(p, bloque, dia, otra = 0) {
-  const L = ideasPosibles(bloque, p.presupuesto, p.evita).length; if (!L) return null;
+  const L = ideasPosibles(bloque, p.presupuesto, dietaDesde(p)).length; if (!L) return null;
   const v = vuelta(p, bloque, Math.floor(dia / L));
   // "Otra idea" salta media vuelta, para no adelantar lo que toca mañana.
   return v[(dia % L + (otra ? Math.floor(L / 2) + otra - 1 : 0)) % L];
 }
 
+// Sin metas (modo de hábitos) se muestran las cantidades de la receta, sin ajustarlas a la persona.
+// Si no hay ninguna receta compatible, el momento queda como { vacio: true }: nunca se rellena con algo que choque.
 export function menuDelDia(p, metas, numeroDia, otras = {}) {
-  const parte = REPARTO[p.noche] || REPARTO.ambas, dia = Math.max(0, numeroDia - EPOCA);
+  // La memoria se vacía solo entre menús: hacerlo a mitad de camino obligaba a recalcular todo una y otra vez.
+  if (memoria.size > 4000) memoria.clear();
+  // La cuenta parte de nuevo cada 84 días: así el cálculo no crece con los años, tampoco con pocas recetas posibles.
+  const parte = REPARTO[p.noche] || REPARTO.ambas, dia = Math.max(0, numeroDia - EPOCA) % 84;
   return Object.keys(parte).map(bloque => {
-    const idea = ideaDelDia(p, bloque, dia, otras[bloque] || 0); if (!idea) return null;
+    const idea = ideaDelDia(p, bloque, dia, otras[bloque] || 0); if (!idea) return { bloque, vacio: true, items: [], kcal: 0, p: 0, c: 0, g: 0 };
     const [nombre, , al, tecnicas, servir] = idea, base = sumar(Object.entries(al).map(([id, g]) => nutrientes(id, g)));
+    if (!metas) { const items = Object.entries(al).map(([id, gramos]) => ({ id, gramos })); return { bloque, nombre, items, tecnicas, servir, ...base }; }
     const k = Math.min(2.2, Math.max(.45, metas.kcal * parte[bloque] / base.kcal));
     // Si el plato trae mucha más proteína de la que hace falta, se achica la carne y crece el acompañamiento.
     const magro = id => ALIMENTOS[id].p * 4 > ALIMENTOS[id].kcal * .34, kc = f => sumar(Object.entries(al).filter(([id]) => magro(id) === f).map(([id, g]) => nutrientes(id, g))), M = kc(true), R = kc(false);
@@ -222,14 +261,18 @@ export function menuDelDia(p, metas, numeroDia, otras = {}) {
     if (sobra > 1 && M.kcal && R.kcal) { km = Math.max(k * .6, k / sobra); kr = Math.min(k * 1.7, (metas.kcal * parte[bloque] - M.kcal * km) / R.kcal); km = Math.min(k, Math.max(km, (metas.kcal * parte[bloque] - R.kcal * kr) / M.kcal)); }
     const items = Object.entries(al).map(([id, g]) => ({ id, gramos: Math.max(5, Math.round(g * (magro(id) ? km : kr) / 5) * 5) }));
     return { bloque, nombre, items, tecnicas, servir, ...sumar(items.map(i => nutrientes(i.id, i.gramos))) };
-  }).filter(Boolean);
+  });
 }
 const CORTO = Object.fromEntries(F.map(([id, nombre, , , , , , , , , compra]) => [id, (compra || nombre).toLowerCase().replace(/ (cocid[oa]s?|en conserva|al agua|natural|sin azúcar|firme|semidescremada|de trigo|baja en grasa)/g, '').replace('lechuga, repollo o espinaca', 'las hojas verdes')]));
 for (const id in CORTO) { // con su artículo: "la cebolla", "los porotos"
   const x = CORTO[id], w = x.split(' ')[0]; if (!/^(el|la|los|las) /.test(x)) CORTO[id] = `${/^(nueces)$|as$/.test(w) ? 'las' : /[oe]s$/.test(w) ? 'los' : /a$|^(leche|miel|carne)$/.test(w) ? 'la' : 'el'} ${x}`;
 }
+// Ingredientes que vienen con etiqueta: hay que leerla si existe una alergia o intolerancia.
+export const leerEtiquetas = c => c.items.map(i => ALIMENTOS[i.id]).filter(a => a.envasado).map(a => a.compra.toLowerCase());
 export const recetaDe = c => pasosReceta(c.tecnicas, c.servir, c.items, CORTO);
 
+// El aceite va en gramos: sus valores son por 100 g y 10 ml pesan cerca de 9 g.
+export const EN_ML = ['leche', 'soya'];
 export function listaCompras(p, metas, desde) {
   const total = {};
   for (let d = 0; d < 7; d++) for (const c of menuDelDia(p, metas, desde + d)) for (const { id, gramos } of c.items)
@@ -237,7 +280,7 @@ export function listaCompras(p, metas, desde) {
   const pasillos = {};
   for (const [id, g] of Object.entries(total)) {
     const a = ALIMENTOS[id];
-    const liquido = ['leche', 'soya', 'aceite'].includes(id), u = liquido ? ['ml', 'L'] : ['g', 'kg'];
+    const liquido = EN_ML.includes(id), u = liquido ? ['ml', 'L'] : ['g', 'kg'];
     const cant = id === 'huevo' ? `${Math.ceil(g / 55)} unidades` : g >= 1000 ? `${(Math.ceil(g / 100) / 10).toString().replace('.', ',')} ${u[1]}` : `${Math.ceil(g / 10) * 10} ${u[0]}`;
     (pasillos[a.pasillo] ||= []).push({ id, nombre: a.compra, cant });
   }

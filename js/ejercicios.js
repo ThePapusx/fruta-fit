@@ -68,8 +68,25 @@ const E = [
   ['elevacion-piernas', 'Descenso de piernas acostado', 'core', '', '8-15', 'Abdomen', 'Boca arriba, baja las piernas lento sin despegar la espalda baja del suelo.'],
   ['bicho', 'Dead bug (bicho muerto)', 'core', '', '8-15', 'Abdomen', 'Boca arriba, extiende brazo y pierna contrarios sin despegar la espalda baja. Por lado.'],
 ];
-export const EJERCICIOS = E.map(([id, nombre, patron, equipo, reps, musculos, tecnica]) =>
-  ({ id, nombre, patron, equipo: equipo.split(' ').filter(Boolean), reps, musculos, tecnica }));
+// Zonas que más carga cada patrón (*). Si la persona marcó una, esos ejercicios no se proponen. No es un criterio de rehabilitación.
+const CARGA = { rodilla: 'rodilla cadera espalda', pierna: 'rodilla cadera', cadera: 'espalda cadera', empuje: 'hombro brazo', hombro: 'hombro brazo cuello', remo: 'espalda brazo hombro', jalon: 'hombro brazo', lateral: 'hombro', biceps: 'brazo', triceps: 'brazo hombro', gemelos: 'tobillo', pecho2: 'hombro', posterior: 'hombro cuello', core: 'espalda' };
+const CARGA_PROPIA = {
+  prensa: 'rodilla cadera', extension: 'rodilla', 'curl-femoral': 'rodilla', puente: 'cadera', 'puente-barra': 'cadera espalda', 'sentadilla-barra': 'rodilla cadera espalda hombro', goblet: 'rodilla cadera espalda brazo', 'goblet-kb': 'rodilla cadera espalda brazo', sentadilla: 'rodilla cadera',
+  'bulgara-man': 'rodilla cadera tobillo brazo', 'zancada-man': 'rodilla cadera tobillo brazo', zancada: 'rodilla cadera tobillo', 'remo-pecho': 'hombro brazo', 'remo-polea': 'hombro brazo', superman: 'espalda cuello hombro', pullover: 'hombro brazo', pajaros: 'hombro espalda cuello', 'gemelos-man': 'tobillo brazo',
+  plancha: 'espalda hombro brazo', crunch: 'espalda cuello', 'elevacion-piernas': 'espalda cadera', bicho: 'cadera hombro', flexiones: 'hombro brazo espalda', diamante: 'hombro brazo', pica: 'hombro brazo cuello', 'triceps-man': 'hombro brazo cuello', 'triceps-banda': 'hombro brazo cuello', swing: 'espalda cadera hombro',
+  'peso-muerto': 'espalda cadera rodilla brazo', 'rumano-man': 'espalda cadera brazo', 'rumano-barra': 'espalda cadera brazo',
+};
+// Piden más técnica (*): no se proponen solos a quien recién parte. Se pueden elegir a mano.
+const TECNICOS = new Set(['sentadilla-barra', 'peso-muerto', 'rumano-barra', 'press-banca', 'press-militar', 'swing', 'pica', 'dominadas']);
+// Cosas de la casa que se necesitan además del equipo marcado.
+const NECESITA = { 'remo-mochila': 'una mochila firme', 'curl-mochila': 'una mochila firme', 'laterales-botella': 'dos botellas iguales', gemelos: 'un escalón firme y un apoyo para el equilibrio', 'bulgara-man': 'una silla que no se mueva', 'jalon-banda': 'un punto alto muy firme', 'face-pull-banda': 'un punto muy firme a la altura de la cara', 'remo-man': 'un apoyo firme para la otra mano', 'remo-kb': 'un apoyo firme para la otra mano' };
+// Una versión más accesible del mismo ejercicio.
+const MAS_FACIL = { flexiones: 'Hazlas con las manos en una pared o en una mesa firme.', diamante: 'Apoya las rodillas o las manos en una superficie alta.', pica: 'Acerca los pies y baja menos.', sentadilla: 'Siéntate y levántate de una silla firme.', zancada: 'Sujétate de una pared y baja menos.', puente: 'Hazlo con los dos pies apoyados.', plancha: 'Apoya las rodillas o hazla con los antebrazos en una mesa.', 'elevacion-piernas': 'Dobla las rodillas o baja una pierna a la vez.', bicho: 'Mueve solo los brazos o solo las piernas.', crunch: 'Sube menos y exhala al subir.', dominadas: 'Usa una banda de apoyo o haz un jalón.', gemelos: 'Hazlo con los dos pies en el suelo.', superman: 'Levanta solo los brazos.' };
+export const EJERCICIOS = E.map(([id, nombre, patron, equipo, reps, musculos, tecnica]) => ({
+  id, nombre, patron, equipo: equipo.split(' ').filter(Boolean), reps, musculos, tecnica,
+  carga: (CARGA_PROPIA[id] || CARGA[patron]).split(' '), tecnico: TECNICOS.has(id), necesita: NECESITA[id] || '', facil: MAS_FACIL[id] || '',
+  unilateral: /por (pierna|brazo|lado)\b/i.test(tecnica), revisado: false, // ningún profesional ha revisado aún la demostración
+}));
 
 // Equipo que se puede marcar en el cuestionario: [id, nombre, detalle, palabras con que se reconoce si se escribe].
 export const EQUIPOS = [
@@ -130,12 +147,25 @@ export const MINUTOS = [15, 25, 30, 40, 50, 60, 90, 120, 180];
 const TOPE = { nada: 16, algo: 22, mucho: 28 }; // series por sesión; más allá se gana cada vez menos
 export const nivelDe = p => p.experiencia in TOPE ? p.experiencia : 'nada';
 
-// Cuánto cabe en el tiempo que hay. Con poco tiempo los ejercicios van en parejas: mientras un músculo descansa, trabaja el otro.
-export function presupuesto(minutos = 50, nivel = 'nada') {
-  const calentar = minutos <= 20 ? 3 : minutos <= 30 ? 4 : 5, parejas = minutos <= 30;
-  const porSerie = minutos <= 20 ? 70 : parejas ? 85 : minutos <= 40 ? 110 : minutos <= 50 ? 130 : 145;
-  const caben = Math.floor((minutos - calentar) * 60 / porSerie), series = Math.min(TOPE[nivel], caben);
-  return { calentar, parejas, porSerie, caben, series, descanso: parejas ? 30 : porSerie - 40 >= 100 ? 120 : 90, utiles: Math.ceil(calentar + series * porSerie / 60) };
+/* ---------- Tiempo ---------- */
+const TRANSICION = 45, POR_REP = 3.5, CAMBIO_LADO = 8; // segundos (*)
+export const DESCANSOS = [30, 45, 60, 90, 120, 150, 180];
+const calentamiento = minutos => minutos <= 20 ? 3 : minutos <= 30 ? 4 : 5;
+// Lo que demora una serie, sin el descanso. Los ejercicios por lado cuentan doble.
+export function segundosSerie(e) {
+  const [a, b = a] = e.reps.match(/\d+/g).map(Number), x = (a + b) / 2, uno = / s$/.test(e.reps) ? x : x * POR_REP;
+  return e.unilateral ? uno * 2 + CAMBIO_LADO : uno;
+}
+// Duración completa: calentar, preparar cada ejercicio, las series y los descansos. Después de la última no se descansa.
+export function duracionSesion(ejercicios, descanso, calentar) {
+  const series = ejercicios.reduce((s, e) => s + e.series, 0);
+  return calentar * 60 + ejercicios.reduce((s, e) => s + TRANSICION + e.series * segundosSerie(e), 0) + Math.max(0, series - 1) * descanso;
+}
+// Estimación general para los consejos de minutos. Con poco tiempo los ejercicios van en parejas: mientras un músculo descansa, trabaja el otro.
+export function presupuesto(minutos = 50, nivel = 'nada', descansoPropio = 0) {
+  const calentar = calentamiento(minutos), parejas = minutos <= 30, descanso = DESCANSOS.includes(descansoPropio) ? descansoPropio : parejas ? 30 : minutos <= 45 ? 60 : 90;
+  const porSerie = 48 + descanso + 15, caben = Math.max(1, Math.floor((minutos - calentar) * 60 / porSerie)), series = Math.min(TOPE[nivel], caben);
+  return { calentar, parejas, porSerie, caben, series, descanso, utiles: Math.min(minutos, Math.ceil(calentar + series * porSerie / 60)) };
 }
 
 const LUNES = Date.UTC(2026, 0, 5) / 864e5, semanaDe = n => Math.floor((n - LUNES) / 7);
@@ -148,40 +178,63 @@ export function semanaPlan(numeroDia, inicio = numeroDia) {
 const GRANDES = { completoA: 3, completoB: 3, completoC: 3, superior: 4, inferior: 2, empujes: 2, tirones: 2 };
 const PRIMERO = { rodilla: 'piernas', cadera: 'glúteos y parte trasera', pierna: 'piernas', empuje: 'pecho', hombro: 'hombros', remo: 'espalda', jalon: 'espalda', posterior: 'hombro trasero', pecho2: 'pecho' };
 
-export function armarRutina(p, plan = { n: 0, semana: 1, bloque: 0 }) {
-  const dias = [...(p.dias || [])].sort((a, b) => (a || 7) - (b || 7)), nivel = nivelDe(p), equipo = equipoDe(p), veto = new Set(p.vetados || []);
+// Qué ejercicios puede usar esta persona: los que calzan con su equipo, sus zonas de cuidado y lo que quitó.
+export function disponibles(p, { suave = false } = {}) {
+  const equipo = equipoDe(p), veto = new Set(p.vetados || []), cuida = (p.cuidados || []).filter(x => x !== 'medico');
+  return EJERCICIOS.filter(e => !veto.has(e.id) && e.equipo.every(x => equipo.includes(x)) && !e.carga.some(z => cuida.includes(z)) && (!suave || (!e.tecnico && e.equipo.every(x => x === 'banda'))));
+}
+// Alternativas para cambiar un ejercicio por otro del mismo movimiento. Primero las que no piden equipo.
+export const alternativas = (p, id, permisos) => { const e = EJERCICIOS.find(x => x.id === id); return e ? disponibles(p, { suave: permisos?.rutina === 'suave' }).filter(x => x.patron === e.patron && x.id !== id).sort((a, b) => a.equipo.length - b.equipo.length) : []; };
+
+// permisos.rutina: 'no' no arma nada; 'suave' usa solo el cuerpo o bandas, con pocas series.
+export function armarRutina(p, plan = { n: 0, semana: 1, bloque: 0 }, permisos = { rutina: 'normal' }) {
+  if (permisos.rutina === 'no') return [];
+  const liviana = permisos.rutina === 'suave', dias = [...(p.dias || [])].sort((a, b) => (a || 7) - (b || 7)), nivel = liviana ? 'nada' : nivelDe(p), equipo = equipoDe(p), cambios = p.cambios || {};
   const base = SEMANAS[nivel][dias.length]; if (!base) return [];
+  const pueden = disponibles(p, { suave: liviana });
   // Los días fuertes se corren un lugar cada semana. Con descanso solo entre semanas no se repite el mismo músculo dos días seguidos.
   const fuertes = base.filter(x => x !== suave), seguidos = dias.length > 1 && dias.includes(0) && dias.includes(1);
   const giro = seguidos ? 0 : plan.n % fuertes.length; let k = 0;
-  const tipos = base.map(x => x === suave ? x : fuertes[(k++ + giro) % fuertes.length]);
-  const { series: total, parejas, descanso } = presupuesto(p.minutos, nivel), usados = {}, tipoSemana = {}, vez = {};
+  const tipos = base.map(x => x === suave ? x : fuertes[(k++ + giro) % fuertes.length]), minutos = p.minutos || 50;
+  const { series: tope, calentar, parejas, descanso } = presupuesto(minutos, nivel, p.descanso), total = liviana ? Math.min(12, tope) : tope, usados = {}, tipoSemana = {}, vez = {};
+  const diaSuave = (i, vacio) => { const cardio = equipo.includes('trotadora') ? 'Camina en la trotadora' : equipo.includes('bici') ? 'Pedalea' : 'Camina', min = Math.min(40, Math.max(15, minutos)); return { dia: dias[i], nombre: 'Día suave', suave: true, vacio, texto: (p.cuidados || []).some(x => ['rodilla', 'cadera', 'tobillo'].includes(x)) ? 'Muévete de una forma que te resulte cómoda, el tiempo que quieras. Si algo te molesta, detente.' : `${cardio} unos ${min} minutos, a un ritmo en que puedas conversar. Termina con 5 minutos de movilidad. Si algo te molesta, detente.` }; };
   return tipos.map((tipo, i) => {
-    if (tipo === suave) {
-      const cardio = equipo.includes('trotadora') ? 'Camina rápido en la trotadora' : equipo.includes('bici') ? 'Pedalea' : 'Camina rápido', min = Math.min(40, Math.max(15, p.minutos || 30));
-      return { dia: dias[i], nombre: 'Día suave', suave: true, texto: `${cardio} unos ${min} minutos, a un ritmo en que puedas conversar. Termina con 5 minutos de movilidad. Este día ayuda a recuperarte.` };
-    }
+    if (tipo === suave) return diaSuave(i, false);
     const [nombre, todos] = SESIONES[tipo], v = vez[tipo] = (vez[tipo] ?? -1) + 1, tipoHoy = {}, puestos = new Set();
     const elegir = (patron, orden) => {
-      const posibles = EJERCICIOS.filter(e => e.patron === patron && !puestos.has(e.id) && !veto.has(e.id) && e.equipo.every(x => equipo.includes(x)));
-      const conEquipo = posibles.filter(e => e.equipo.length), lista = conEquipo.length ? conEquipo : posibles; if (!lista.length) return null;
+      const posibles = pueden.filter(e => e.patron === patron && !puestos.has(e.id)), faciles = nivel === 'nada' ? posibles.filter(e => !e.tecnico) : posibles, sirven = faciles.length ? faciles : [];
+      const conEquipo = sirven.filter(e => e.equipo.length), lista = conEquipo.length ? conEquipo : sirven; if (!lista.length) return null;
       // Los movimientos principales duran dos bloques; los secundarios, uno.
       const paso = orden < GRANDES[tipo] ? plan.bloque >> 1 : plan.bloque, tope = Math.min(3, lista.length);
       const puntos = (e, n) => (n < tope ? (n - paso % tope + tope) % tope : n) + (usados[e.id] || 0) * 6 + (tipoHoy[e.equipo[0]] || 0) * 1.3 + (tipoSemana[e.equipo[0]] || 0) * .15;
-      const e = lista.map((x, n) => [puntos(x, n), x]).sort((a, b) => a[0] - b[0])[0][1], t = e.equipo[0];
-      puestos.add(e.id); usados[e.id] = (usados[e.id] || 0) + 1; tipoHoy[t] = (tipoHoy[t] || 0) + 1; tipoSemana[t] = (tipoSemana[t] || 0) + 1;
-      return { ...e };
+      let e = lista.map((x, n) => [puntos(x, n), x]).sort((a, b) => a[0] - b[0])[0][1]; const t = e.equipo[0];
+      usados[e.id] = (usados[e.id] || 0) + 1; tipoHoy[t] = (tipoHoy[t] || 0) + 1; tipoSemana[t] = (tipoSemana[t] || 0) + 1;
+      // Un cambio hecho a mano se respeta mientras ese ejercicio siga siendo posible.
+      const otro = pueden.find(x => x.id === cambios[e.id] && x.patron === e.patron && !puestos.has(x.id)); if (otro) e = otro;
+      puestos.add(e.id); return { ...e };
     };
     const cuantos = Math.max(3, Math.min(todos.length, Math.round(total / (nivel === 'nada' || total < 15 ? 2.4 : 3))));
-    const ejercicios = []; todos.forEach((patron, n) => { if (ejercicios.length < cuantos) { const e = elegir(patron, n); if (e) ejercicios.push(e); } });
-    // Las series se reparten de a una, partiendo por lo más importante, con un máximo de 4 por ejercicio.
-    ejercicios.forEach(e => { e.series = 0; }); let quedan = Math.min(total, ejercicios.length * 4);
-    while (quedan) for (const e of ejercicios) if (quedan) { e.series++; quedan--; }
+    let ejercicios = []; todos.forEach((patron, n) => { if (ejercicios.length < cuantos) { const e = elegir(patron, n); if (e) ejercicios.push(e); } });
+    // Con lo que marcó o quitó la persona puede no quedar nada: ese día se vuelve suave, y se le explica.
+    if (!ejercicios.length) return diaSuave(i, true);
+    // Una serie de cada uno; si ni eso cabe, sale el menos importante. Después se suman de a una mientras quepan, con un máximo de 4.
+    ejercicios.forEach(e => { e.series = 1; }); const cabe = l => duracionSesion(l, descanso, calentar) <= minutos * 60;
+    while (ejercicios.length > 2 && !cabe(ejercicios)) ejercicios.pop();
+    for (let puso = true, van = ejercicios.length; puso;) { puso = false; for (const e of ejercicios) if (van < total && e.series < (liviana ? 2 : 4)) { e.series++; if (cabe(ejercicios)) { van++; puso = true; } else e.series--; } }
     // Cada semana parte otro músculo: lo que va primero es lo que más fuerza gana.
     const g = Math.min(GRANDES[tipo], ejercicios.length), giroOrden = (plan.n + v) % g, orden = [...ejercicios.slice(giroOrden, g), ...ejercicios.slice(0, giroOrden), ...ejercicios.slice(g)];
-    return { dia: dias[i], nombre, ejercicios: orden, parejas, descanso, primero: PRIMERO[orden[0].patron] };
+    return { dia: dias[i], nombre, ejercicios: orden, parejas, descanso, calentar, minutos: Math.ceil(duracionSesion(orden, descanso, calentar) / 60), primero: PRIMERO[orden[0].patron] || 'lo más importante' };
   });
 }
+
+/* ---------- Registro de lo que se hizo ---------- */
+// Última vez que se hizo un ejercicio antes de una fecha: [{ kg, reps }].
+export function ultimaVez(entrenos, id, antesDe) {
+  const f = Object.keys(entrenos || {}).filter(x => x < antesDe && entrenos[x]?.[id]?.some(s => s.ok)).sort().at(-1);
+  return f ? { fecha: f, series: entrenos[f][id].filter(s => s.ok) } : null;
+}
+// ¿Llegó al máximo del rango en todas las series? Solo informa: la app nunca sube la carga por su cuenta.
+export function llegoAlTope(e, ultima) { const max = Number(e.reps.match(/\d+/g).at(-1)); return !!ultima && ultima.series.length >= 2 && ultima.series.every(s => s.reps >= max); }
 
 // Series semanales por músculo. El músculo que ayuda cuenta la mitad.
 const TRABAJA = { rodilla: { Muslos: 1, Glúteos: .5 }, pierna: { Muslos: 1, Glúteos: .5 }, cadera: { Glúteos: 1, Isquiotibiales: 1 }, empuje: { Pecho: 1, Tríceps: .5, Hombros: .5 }, pecho2: { Pecho: 1 }, hombro: { Hombros: 1, Tríceps: .5 }, lateral: { Hombros: 1 }, posterior: { Hombros: .5, Espalda: .5 }, remo: { Espalda: 1, Bíceps: .5 }, jalon: { Espalda: 1, Bíceps: .5 }, biceps: { Bíceps: 1 }, triceps: { Tríceps: 1 }, gemelos: { Pantorrillas: 1 }, core: { Abdomen: 1 } };
@@ -194,7 +247,7 @@ export function volumen(rutina) {
 // Nivel del consejo: 0 peor opción, 1 se puede, 2 buena, 3 recomendada.
 const DIAS_BIEN = { nada: [0, 1, 2, 3, 2, 1, 0, 0], algo: [0, 1, 1, 3, 3, 2, 1, 0], mucho: [0, 1, 1, 2, 3, 3, 2, 0] };
 const MINUTOS_BIEN = { nada: { 15: 1, 25: 2, 30: 2, 40: 3, 50: 3, 60: 2, 90: 1, 120: 0, 180: 0 }, algo: { 15: 1, 25: 1, 30: 1, 40: 2, 50: 3, 60: 3, 90: 2, 120: 1, 180: 0 }, mucho: { 15: 1, 25: 1, 30: 1, 40: 2, 50: 2, 60: 3, 90: 3, 120: 1, 180: 0 } };
-const PEOR = 'La peor opción';
+const PEOR = 'Demasiado';
 export const NOTAS = ['No conviene', 'Se puede', 'Buena opción', 'Recomendada'];
 export const IDEAL = { nada: { dias: 3, minutos: 40 }, algo: { dias: 4, minutos: 60 }, mucho: { dias: 5, minutos: 60 } };
 const QUIEN = { nada: 'Si estás partiendo', algo: 'Con más de seis meses entrenando', mucho: 'Con más de dos años entrenando' };
@@ -219,9 +272,9 @@ export function consejoDias(dias, nivel) {
   if (n === 1) texto = `Un día es mejor que nada, pero cuesta avanzar. Lo mínimo recomendado son 2 días. ${QUIEN[nivel]}, lo que mejor funciona son ${r}.`;
   else if (nota === 3) texto = juntos && n <= 3 ? 'La cantidad está perfecta. Si puedes, deja un día de descanso entre medio para llegar con fuerza.' : 'Trabajas cada músculo cerca de dos veces por semana y alcanzas a recuperarte.';
   else if (n < ideal) texto = `Está bien y vas a progresar. ${QUIEN[nivel]}, con ${r} avanzas mejor: puedes sumar ${ideal - n === 1 ? 'un día' : `hasta ${ideal - n} días`}.`;
-  else if (nota === 2) texto = `Funciona si duermes y comes bien. No es obligatorio: ${r} dan resultados muy parecidos.`;
+  else if (nota === 2) texto = `Funciona si duermes y comes bien. No es obligatorio: ${r} también sirven.`;
   else if (nota === 1) texto = `Es bastante. ${QUIEN[nivel]}, conviene bajar a ${r}. Por eso algunos días van a ser suaves.`;
-  else texto = `Es demasiado: el músculo crece cuando descansa, y entrenar todos los días cansa más de lo que suma. Baja a ${r}. Si igual quieres moverte a diario, la app deja días suaves.`;
+  else texto = `Es demasiado: el músculo crece cuando descansa, y entrenar fuerza todos los días deja poco tiempo para recuperarse. Prueba con ${r}. Si quieres moverte a diario, la app deja días suaves.`;
   if (nota < 3 && n !== ideal) propuesta = repartir(dias, ideal); else if (juntos && n <= 3) propuesta = repartir(dias, n);
   if (propuesta && propuesta.join() === [...dias].sort((a, b) => (a || 7) - (b || 7)).join()) propuesta = null;
   return { nota, titulo: n === 7 ? PEOR : NOTAS[nota], texto, propuesta };
@@ -229,15 +282,15 @@ export function consejoDias(dias, nivel) {
 export function consejoMinutos(minutos, nivel) {
   if (!minutos) return null;
   const nota = notaMinutos(minutos, nivel), p = presupuesto(minutos, nivel), ideal = IDEAL[nivel].minutos; let texto;
-  if (nota === 3) texto = `Caben unas ${p.series} series con buen descanso. Es lo que más rinde para ti.`;
+  if (nota === 3) texto = `Caben unas ${p.series} series con buen descanso.`;
   else if (minutos < ideal) texto = p.parejas ? `Sirve, sobre todo si es lo que puedes cumplir. Caben unas ${p.series} series, haciendo los ejercicios en parejas para no perder tiempo. Con ${ideal} minutos avanzas mejor.` : `Vas bien: caben unas ${p.series} series. Con ${ideal} minutos descansas mejor entre ellas.`;
   else if (nota === 2) texto = `Va bien si te gusta entrenar con calma. Las series útiles caben en unos ${p.utiles} minutos.`;
   else texto = `En ese tiempo cabrían ${p.caben} series, y después de unas ${p.series} por día casi no se gana más: solo llegas más cansado al siguiente. Tu rutina va a durar unos ${p.utiles} minutos. Con el resto puedes caminar o estirar.`;
   return { nota, titulo: nombreMinutos(minutos, nivel), texto, series: p.series };
 }
 // Suma días y minutos: lo que importa es el trabajo de la semana completa.
-export function consejoSemana(p) {
+export function consejoSemana(p, permisos) {
   if (!p.dias?.length || !p.minutos || !p.experiencia) return null;
-  const v = volumen(armarRutina(p)), grandes = ['Muslos', 'Isquiotibiales', 'Pecho', 'Espalda'].map(m => v[m] || 0), prom = Math.round(grandes.reduce((a, b) => a + b, 0) / 4);
+  const v = volumen(armarRutina(p, undefined, permisos)), grandes = ['Muslos', 'Isquiotibiales', 'Pecho', 'Espalda'].map(m => v[m] || 0), prom = Math.round(grandes.reduce((a, b) => a + b, 0) / 4);
   return { series: prom, texto: prom < 4 ? `Quedan cerca de ${prom} series por músculo grande a la semana. El mínimo que recomiendan los estudios es 4: suma un día o unos minutos.` : prom < 9 ? `Quedan cerca de ${prom} series por músculo grande a la semana. Pasa el mínimo de 4 y sirve para progresar.` : `Quedan cerca de ${prom} series por músculo grande a la semana, alrededor de las 10 que se recomiendan para ganar músculo.` };
 }

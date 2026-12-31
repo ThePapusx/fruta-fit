@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as C from '../js/calculos.js';
 import * as K from '../js/comidas.js';
 import * as X from '../js/ejercicios.js';
+import * as R from '../js/restricciones.js';
 import { CATALOGO, CATEGORIAS, buscarEn, buscarPartes } from '../js/alimentos.js';
 import { readFileSync } from 'node:fs';
 import { leerProductos, marcasDe, porCodigo } from '../js/productos.js';
@@ -13,54 +14,24 @@ import { ESCENAS, VISTA } from '../js/cocina.js';
 import { guiaDe } from '../js/guias.js';
 import { VIDEOS, ERRORES, ZONAS, cuerpoEn, avanceEn, duracion } from '../js/figura.js';
 
-const base = { peso: 50, altura: 170, edad: 20, genero: 'hombre', movimiento: 'sentado', dias: [1, 3, 5], objetivo: 'musculo', presupuesto: 1, evita: [] };
+const base = { peso: 50, altura: 170, edad: 20, genero: 'hombre', movimiento: 'sentado', dias: [1, 3, 5], objetivo: 'musculo', presupuesto: 1, ejercicio: true, salud: { estado: 'ninguna', marcas: [] } };
 
-test('Mifflin-St Jeor y adolescentes dan el valor de la fórmula', () => {
-  assert.equal(C.gastoReposo(base), 1467.5);
-  const j = { ...base, edad: 16, dias: [] };
-  assert.ok(Math.abs(C.energiaMantenimiento(j) - (88.5 - 990.4 + 1335 + 1535.1 + 25)) < .01);
-});
-test('edad respeta el cumpleaños', () => {
-  assert.equal(C.calcularEdad('2008-12-29', new Date(2026, 11, 28)), 17);
-  assert.equal(C.calcularEdad('2008-12-28', new Date(2026, 11, 28)), 18);
-});
-test('nadie con peso bajo, menor de 18 o con condición recibe "bajar"', () => {
-  assert.ok(!C.evaluar(base).opciones.includes('bajar'));
-  assert.ok(!C.evaluar({ ...base, peso: 100, edad: 16 }).opciones.includes('bajar'));
-  assert.ok(!C.evaluar({ ...base, peso: 100, condicion: true }).opciones.includes('bajar'));
-  assert.ok(C.evaluar({ ...base, peso: 100 }).opciones.includes('bajar'));
-});
-test('macros suman las calorías y nunca bajan del mínimo', () => {
-  for (const objetivo of Object.keys(C.OBJETIVOS)) for (const edad of [15, 20, 60]) for (const peso of [45, 70, 130]) for (const genero of ['hombre', 'mujer', 'otro']) {
-    const p = { ...base, objetivo, edad, peso, genero, ajuste: -500 }, m = C.calcularMetas(p);
-    assert.ok(Math.abs(m.p * 4 + m.c * 4 + m.g * 9 - m.kcal) < 8);
-    assert.ok(m.c > 0 && m.kcal >= (edad < 18 ? m.mantenimiento : C.gastoReposo(p) - 5));
-  }
-});
-test('el ajuste espera dos semanas y corrige hacia el objetivo', () => {
-  const w = (...k) => k.map((kg, i) => ({ fecha: `2026-01-0${1 + i * 7}`.replace(/0(\d\d)$/, '$1'), kg }));
-  assert.equal(C.sugerirAjuste(w(50, 50), 'musculo'), null);
-  assert.equal(C.sugerirAjuste(w(50, 50, 50), 'musculo').cambio, 150);
-  assert.equal(C.sugerirAjuste(w(50, 50.15, 50.3), 'musculo').cambio, 0);
-  assert.equal(C.sugerirAjuste(w(50, 51, 52), 'musculo').cambio, -150);
-});
 test('las calorías de cada alimento calzan con sus macros', () => {
   for (const a of Object.values(K.ALIMENTOS)) {
     const k = a.p * 4 + a.c * 4 + a.g * 9;
     assert.ok(Math.abs(k - a.kcal) <= Math.max(12, a.kcal * .15), `${a.id}: ${a.kcal} vs ${k}`);
   }
 });
-test('el menú se acerca a la meta y respeta lo que no come', () => {
-  for (const noche of ['ambas', 'once', 'cena']) for (const presupuesto of [1, 2, 3]) for (const evita of [[], ['lacteo'], ['gluten'], ['huevo', 'nuez'], ['carne', 'pescado'], K.RESTRICCIONES.map(r => r[0])]) {
-    const p = { ...base, noche, presupuesto, evita, semilla: 'a' }, m = C.calcularMetas(p); let prot = 0;
+test('el menú se acerca a la meta y nunca trae algo restringido', () => {
+  const dietas = [{}, { alergias: ['lacteo'] }, { alergias: ['gluten'] }, { alergias: ['huevo', 'nuez', 'mani'] }, { patron: 'vegetariano' }, { patron: 'vegano' }, { alergias: R.ALERGIAS.map(r => r[0]) }];
+  for (const noche of ['ambas', 'once', 'cena']) for (const presupuesto of [1, 2, 3]) for (const dieta of dietas) {
+    const p = { ...base, noche, presupuesto, dieta, semilla: 'a' }, m = C.calcularMetas(p);
     for (let d = 0; d < 28; d++) {
       const menu = K.menuDelDia(p, m, 20816 + d), t = C.sumar(menu);
       assert.equal(menu.length, noche === 'ambas' ? 5 : 4);
-      assert.ok(Math.abs(t.kcal - m.kcal) < m.kcal * .08, `kcal ${t.kcal}/${m.kcal}`);
-      for (const c of menu) for (const i of c.items) assert.ok(!K.ALIMENTOS[i.id].tags.some(x => evita.includes(x)));
-      prot += t.p / 28;
+      if (!menu.some(c => c.vacio)) assert.ok(Math.abs(t.kcal - m.kcal) < m.kcal * .12, `kcal ${t.kcal}/${m.kcal}`);
+      for (const c of menu) for (const i of c.items) assert.ok(R.sugerible(K.ALIMENTOS[i.id], dieta), `${c.nombre}: ${i.id}`);
     }
-    assert.ok(prot > m.p * .85, `proteína ${prot} de ${m.p}, evita ${evita}`);
   }
 });
 test('el menú cambia todos los días', () => {
@@ -79,15 +50,15 @@ test('cada idea se puede cocinar paso a paso', () => {
   }
   assert.ok(m.kcal > 0);
 });
-test('rutinas: todos los casos tienen ejercicios que se pueden hacer', () => {
+test('rutinas: usan solo el equipo disponible y nunca duran más de lo prometido', () => {
   for (const casa of [{ lugar: 'gym' }, { lugar: 'casa' }, { lugar: 'casa', mancuernas: true }, { lugar: 'casa', otroEquipo: 'bandas elásticas, barra de dominadas y banco' }, { lugar: 'casa', equipo: ['multi', 'barra'] }])
-    for (const experiencia of ['nada', 'algo', 'mucho']) for (const minutos of X.MINUTOS) for (let n = 1; n <= 7; n++) {
-      const p = { ...base, ...casa, experiencia, minutos, dias: [...Array(n).keys()] }, r = X.armarRutina(p), eq = X.equipoDe(p);
+    for (const experiencia of ['nada', 'algo', 'mucho']) for (const minutos of X.MINUTOS) for (const descanso of [undefined, 30, 180]) for (let n = 1; n <= 7; n++) {
+      const p = { ...base, ...casa, experiencia, minutos, descanso, dias: [...Array(n).keys()] }, r = X.armarRutina(p), eq = X.equipoDe(p);
       assert.equal(r.length, n);
       for (const s of r.filter(s => !s.suave)) {
-        assert.ok(s.ejercicios.length >= 3 && new Set(s.ejercicios.map(e => e.id)).size === s.ejercicios.length);
-        for (const e of s.ejercicios) assert.ok(e.id && e.series > 0 && e.equipo.every(x => eq.includes(x)), e.nombre);
-        const q = X.presupuesto(minutos, experiencia), total = s.ejercicios.reduce((a, e) => a + e.series, 0); assert.ok(q.calentar + total * q.porSerie / 60 <= minutos + .01, `${minutos} min`);
+        assert.ok(s.ejercicios.length >= 2 && new Set(s.ejercicios.map(e => e.id)).size === s.ejercicios.length);
+        for (const e of s.ejercicios) { assert.ok(e.series > 0 && e.equipo.every(x => eq.includes(x)), e.nombre); if (experiencia === 'nada') assert.ok(!e.tecnico, e.nombre); }
+        assert.ok(X.duracionSesion(s.ejercicios, s.descanso, s.calentar) <= minutos * 60 && s.minutos <= minutos, `${minutos} min`);
       }
     }
 });

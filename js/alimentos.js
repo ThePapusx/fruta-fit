@@ -1,3 +1,4 @@
+import { normal } from './texto.js';
 // Catálogo chileno para anotar comida. Valores por 100 g (o 100 ml).
 // nombre | kcal | proteína | carbohidratos | grasa | porción | medida | dibujo | otras palabras para buscarlo
 // Un * al inicio: valores leídos en la etiqueta del producto (Open Food Facts, licencia ODbL).
@@ -677,9 +678,7 @@ Creatina|0|0|0|0|5|1 medida|⚪|monohidrato
 Gel energético|250|0|62|0|40|1 unidad|⚡|running
 Bebida proteica lista|58|8|4.5|0.8|330|1 botella|💪|shake proteina`,
 };
-const simplificar = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-// Une las distintas formas de escribir lo mismo.
-export const normal = s => simplificar(String(s ?? '')).replace(/yog(h)?urt[h]?|yoghur|yogurt/g, 'yogur').replace(/cocacola/g, 'coca cola').replace(/["'’´`.,()&%+-]/g, ' ').replace(/\s+/g, ' ').trim();
+export { normal };
 
 export const CATALOGO = Object.entries(DATOS).flatMap(([cat, texto]) => texto.trim().split('\n').map(linea => {
   const etiqueta = linea.startsWith('*'), [nombre, kcal, p, c, g, porcion, medida, icono, alias = ''] = linea.replace(/^\*/, '').split('|');
@@ -688,7 +687,25 @@ export const CATALOGO = Object.entries(DATOS).flatMap(([cat, texto]) => texto.tr
 }));
 const POR_ID = new Map(CATALOGO.map(a => [a.id, a]));
 export const alimento = id => POR_ID.get(id);
-export const LIQUIDOS = ['bebidas', 'alcohol'];
+// Bebidas y líquidos: sus valores son por 100 ml. El resto, por 100 g.
+export const esLiquido = a => a.ml ?? (['bebidas', 'alcohol'].includes(a.cat) || /^(leche|bebida de|crema de leche|yogur bebible|chamyto)/i.test(a.nombre) && !/polvo|condensada|asada|nevada/i.test(a.nombre));
+export const REVISION = '2026-12-31'; // última revisión automática de coherencia
+const PREPARACION = [[/en polvo|sobre$/i, 'en polvo'], [/crud[oa]/i, 'crudo'], [/cocid[oa]s?|al vapor/i, 'cocido'], [/frit[oa]s?/i, 'frito'], [/plancha|asad[oa]|horno/i, 'a la plancha o al horno'], [/conserva|al agua|en aceite/i, 'en conserva']];
+// De dónde sale cada dato. "sinverificar" significa que no hay una fuente anotada: es una aproximación.
+export function procedencia(a) {
+  const estado = a.propio ? 'persona' : a.aprox ? 'promedio' : a.cat === 'linea' ? 'voluntarios' : a.etiqueta ? 'etiqueta' : 'sinverificar';
+  const calza = a.propio || coherente(a);
+  return {
+    estado, calza, revisado: a.propio ? null : REVISION, unidad: esLiquido(a) ? '100 ml' : '100 g', preparacion: PREPARACION.find(([re]) => re.test(a.nombre))?.[1] || (a.cat === 'platos' ? 'preparación casera' : 'sin especificar'),
+    fuente: { persona: 'Persona usuaria', promedio: 'Promedio de productos similares en Open Food Facts', voluntarios: 'Open Food Facts', etiqueta: 'Etiqueta del producto, vía Open Food Facts', sinverificar: 'Sin fuente documentada' }[estado],
+    texto: { persona: 'Lo creaste tú.', promedio: 'Este producto no tenía su tabla cargada: es el promedio de los de su tipo. Si tienes el envase, corrígelo con “Crear alimento”.', voluntarios: 'Datos de la etiqueta, cargados por voluntarios de Open Food Facts. Pueden tener errores.', etiqueta: 'Valores leídos de una etiqueta.', sinverificar: 'Valor aproximado y sin verificar. Puede variar bastante según la receta.' }[estado] + (calza ? '' : ' Su energía no calza bien con sus nutrientes: puede haber un error. Compáralo con el envase.'),
+  };
+}
+// ¿La energía calza con los nutrientes? La fibra aporta menos (2 kcal por gramo) y el alcohol aporta 7: por eso es un rango.
+export function coherente(a, margen = .15) {
+  const max = a.p * 4 + a.c * 4 + a.g * 9, min = a.p * 4 + a.c * 2 + a.g * 9, tol = Math.max(16, a.kcal * margen);
+  return a.cat === 'alcohol' ? a.kcal >= max - tol : a.kcal <= max + tol && a.kcal >= min - tol;
+}
 
 // Todas las palabras deben aparecer, en cualquier orden. Primero lo que empieza igual.
 export function buscarEn(lista, consulta, max = 40) {

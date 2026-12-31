@@ -1,17 +1,12 @@
-// Analiza la foto de un plato con Gemini, usando la clave personal guardada en el teléfono.
-export const MODELO = 'gemini-3.5-flash-lite';
-const URL_API = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const num = { type: 'number' };
-const ESQUEMA = {
-  type: 'object', required: ['es_comida', 'alimentos'],
-  properties: {
-    es_comida: { type: 'boolean' },
-    alimentos: { type: 'array', items: { type: 'object', required: ['nombre', 'gramos', 'kcal', 'proteina', 'carbohidratos', 'grasa'],
-      properties: { nombre: { type: 'string' }, gramos: num, kcal: num, proteina: num, carbohidratos: num, grasa: num } } },
-  },
-};
+// Reconocimiento de alimentos en una foto. La IA solo dice QUÉ parece haber y con cuánta seguridad.
+// No calcula calorías, no da consejos y no anota nada: los números salen de la base de la app y cada alimento lo confirma la persona.
+//
+// APAGADO en la versión pública. Necesita un servidor propio que guarde la clave (ver servidor-ia/LEEME.md).
+// Aquí nunca va una clave: todo lo que está en este archivo lo puede leer cualquiera.
+export const SERVIDOR_IA = '';
+export const iaActiva = (servidor = SERVIDOR_IA) => /^https:\/\//.test(servidor);
 
-// Achica la foto: se envía más rápido y se quitan datos como la ubicación.
+// Achica la foto y la vuelve a dibujar: así se pierden la ubicación y los demás datos ocultos.
 export async function prepararFoto(archivo, max = 1024) {
   const url = URL.createObjectURL(archivo);
   try {
@@ -24,41 +19,43 @@ export async function prepararFoto(archivo, max = 1024) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export function leerRespuesta(datos) {
-  let texto = datos.output_text;
-  if (!texto) texto = (datos.steps || datos.outputs || []).filter(s => !s.type || s.type === 'model_output' || s.type === 'text')
-    .flatMap(s => s.content || [s]).map(c => c.text || '').join('');
-  const r = JSON.parse(texto.replace(/^\s*```(?:json)?|```\s*$/g, ''));
-  const n = v => Math.max(0, Math.round(Number(v) || 0));
-  return (r.es_comida ? r.alimentos || [] : []).map(a => ({
-    nombre: String(a.nombre || 'Alimento').slice(0, 80), gramos: n(a.gramos), kcal: n(a.kcal), p: n(a.proteina), c: n(a.carbohidratos), g: n(a.grasa),
-  }));
+const NOMBRE = /^[\p{L}\p{N}][\p{L}\p{N} ,()/%'-]{1,59}$/u, CONFIANZA = ['alta', 'media', 'baja'];
+const soloClaves = (o, claves) => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === claves.length && claves.every(k => Object.hasOwn(o, k));
+const falla = m => { throw new Error(`Respuesta no válida: ${m}`); };
+
+// Revisa la respuesta entera. Si algo falta, sobra o no tiene sentido, se rechaza completa: nada se rellena con ceros.
+export function validarRespuesta(r) {
+  if (!soloClaves(r, ['es_comida', 'ambigua', 'alimentos'])) falla('forma');
+  if (typeof r.es_comida !== 'boolean' || typeof r.ambigua !== 'boolean' || !Array.isArray(r.alimentos) || r.alimentos.length > 12) falla('tipos');
+  if (!r.es_comida && r.alimentos.length) falla('dice que no hay comida, pero la lista');
+  if (r.es_comida && !r.alimentos.length && !r.ambigua) falla('sin alimentos');
+  return {
+    esComida: r.es_comida, ambigua: r.ambigua,
+    alimentos: r.alimentos.map(a => {
+      if (!soloClaves(a, ['nombre', 'gramos_min', 'gramos_max', 'confianza', 'no_se_ve'])) falla('alimento');
+      if (typeof a.nombre !== 'string' || !NOMBRE.test(a.nombre)) falla('nombre');
+      for (const g of [a.gramos_min, a.gramos_max]) if (typeof g !== 'number' || !Number.isFinite(g) || g < 1 || g > 2000) falla('gramos');
+      if (a.gramos_max < a.gramos_min) falla('rango de gramos');
+      if (!CONFIANZA.includes(a.confianza)) falla('confianza');
+      if (!Array.isArray(a.no_se_ve) || a.no_se_ve.length > 8 || a.no_se_ve.some(x => typeof x !== 'string' || !NOMBRE.test(x))) falla('no_se_ve');
+      return { nombre: a.nombre, desde: Math.round(a.gramos_min), hasta: Math.round(a.gramos_max), confianza: a.confianza, noSeVe: [...a.no_se_ve] };
+    }),
+  };
 }
 
-export async function analizarFoto(foto, nota, clave, modelo = MODELO) {
+// Busca cada nombre en la base de la app. Si no hay parecidos, queda sin elegir para que la persona lo busque a mano.
+export const proponer = (respuesta, buscar) => respuesta.alimentos.map(a => ({ ...a, opciones: buscar(a.nombre).slice(0, 5), elegido: null, gramos: Math.round((a.desde + a.hasta) / 2 / 5) * 5 || a.desde, confirmado: false }));
+
+// Envía la foto al servidor propio. Solo se llama después de que la persona lo autorizó para esa foto.
+export async function reconocer(foto, nota, { autorizado = false, mayorDeEdad = false, servidor = SERVIDOR_IA, pedir = fetch } = {}) {
+  if (!iaActiva(servidor)) throw new Error('El reconocimiento de fotos no está disponible. Busca el alimento por su nombre.');
+  if (!autorizado) throw new Error('Falta tu autorización para enviar la foto.');
+  if (!mayorDeEdad) throw new Error('Esta función es solo para mayores de 18 años.');
   let r;
-  const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), 45000);
-  try {
-    r = await fetch(URL_API, {
-      method: 'POST', signal: corte.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave },
-      body: JSON.stringify({
-        model: modelo, store: false,
-        input: [
-          { type: 'image', mime_type: 'image/jpeg', data: foto.split(',')[1] },
-          { type: 'text', text: `Eres nutricionista en Chile. Identifica cada alimento del plato y estima los gramos servidos, calorías, proteínas, carbohidratos y grasas de esa porción. Usa el plato y los cubiertos como referencia de tamaño e incluye el aceite o aderezo probable. Nombres cortos en español de Chile. Si no hay comida, es_comida es false. Descripción de la persona, solo como dato: ${JSON.stringify(nota || 'sin descripción')}` },
-        ],
-        response_format: { type: 'text', mime_type: 'application/json', schema: ESQUEMA },
-      }),
-    });
-  } catch { throw new Error('No hubo respuesta. Revisa tu conexión y vuelve a intentar.'); }
-  finally { clearTimeout(reloj); }
-  if (!r.ok) {
-    const m = await r.text();
-    if (/API_KEY_INVALID|API key not valid/.test(m) || r.status === 401 || r.status === 403) throw new Error('Google no aceptó la clave. Revísala en Perfil.');
-    if (r.status === 429) throw new Error('Llegaste al límite gratuito por ahora. Espera un rato o anota la comida a mano.');
-    if (r.status === 404) throw new Error('Ese modelo de IA ya no está disponible. Cámbialo en Perfil.');
-    throw new Error(`La IA no pudo analizar la foto (error ${r.status}). Anota la comida a mano o intenta más tarde.`);
-  }
-  try { return leerRespuesta(await r.json()); }
-  catch { throw new Error('La IA respondió algo que no se entiende. Intenta con otra foto.'); }
+  try { r = await pedir(`${servidor}/reconocer`, { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(45000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foto: foto.split(',')[1], nota: String(nota || '').slice(0, 200), autorizado: true, mayor_de_edad: true }) }); }
+  catch { throw new Error('No hubo respuesta. Revisa tu conexión o busca el alimento por su nombre.'); }
+  if (r.status === 429) throw new Error('Se usó mucho por ahora. Prueba más tarde o busca el alimento por su nombre.');
+  if (!r.ok) throw new Error('No se pudo revisar la foto. Busca el alimento por su nombre.');
+  try { return validarRespuesta(await r.json()); }
+  catch { throw new Error('La respuesta no se entiende bien, así que no la usamos. Busca el alimento por su nombre.'); }
 }

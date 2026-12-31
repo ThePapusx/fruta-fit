@@ -9,4 +9,4 @@ createServer(async (q, r) => {
     const archivo = normalize(join(raiz, ruta)); if (!archivo.startsWith(raiz + sep)) throw 0;
     const datos = await readFile(archivo); r.writeHead(200, { 'Content-Type': tipos[extname(archivo)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(datos);
   } catch { r.writeHead(404); r.end('No encontrado'); }
-}).listen(4173, '127.0.0.1', () => console.log('Fruta Fit en http://localhost:4173'));
+}).listen(+process.env.PUERTO || 4173, '127.0.0.1', () => console.log(`Fruta Fit en http://127.0.0.1:${process.env.PUERTO || 4173}`));

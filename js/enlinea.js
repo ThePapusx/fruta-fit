@@ -1,7 +1,7 @@
 // Busca productos envasados en Open Food Facts, una base libre y gratuita (licencia ODbL).
 // Solo se envía la palabra buscada o el código de barras, y solo cuando la persona toca Buscar o escanea un producto que no está en la app.
 const BUSCADOR = 'https://search.openfoodfacts.org/search', PRODUCTO = 'https://world.openfoodfacts.org/api/v2/product/';
-const CAMPOS = 'code,product_name,brands,quantity,serving_quantity,nutriments';
+const CAMPOS = 'code,product_name,brands,quantity,serving_quantity,nutriments,allergens_tags,traces_tags';
 
 async function pedir(url) {
   let r;
@@ -11,6 +11,10 @@ async function pedir(url) {
   if (!r.ok) throw new Error('La base de productos está ocupada. Intenta en un rato o crea el alimento tú.');
   try { return await r.json(); } catch { throw new Error('La base de productos respondió algo que no se entiende.'); }
 }
+
+// Alérgenos declarados. Sirven para advertir. Si no aparece ninguno, no significa que no tenga: puede que nadie los haya cargado.
+const ALERGENOS = { 'en:milk': 'lacteo', 'en:eggs': 'huevo', 'en:gluten': 'gluten', 'en:peanuts': 'mani', 'en:nuts': 'nuez', 'en:soybeans': 'soya', 'en:fish': 'pescado', 'en:crustaceans': 'marisco', 'en:molluscs': 'marisco', 'en:sesame-seeds': 'sesamo' };
+const leerAlergenos = l => [...new Set((Array.isArray(l) ? l : []).map(x => ALERGENOS[x]).filter(Boolean))];
 
 // Los datos los cargan voluntarios: se descarta lo incompleto o imposible.
 export function leerProducto(x) {
@@ -23,7 +27,7 @@ export function leerProducto(x) {
   const porcion = Number(x.serving_quantity), r = y => Math.round(y * 10) / 10, conMarca = marca && !nombre.toLowerCase().includes(marca.toLowerCase());
   const bien = porcion >= 5 && porcion <= 600;
   return { id: 'w-' + String(x.code).replace(/\D/g, ''), nombre: (conMarca ? `${nombre}, ${marca[0].toUpperCase()}${marca.slice(1)}` : nombre).slice(0, 80), kcal: Math.round(kcal), p: r(p), c: r(c), g: r(g),
-    porcion: bien ? Math.round(porcion) : 100, medida: bien ? '1 porción de la etiqueta' : '100 g', icono: '🛒', cat: 'linea', chile: String(x.code).startsWith('780') };
+    porcion: bien ? Math.round(porcion) : 100, medida: bien ? '1 porción de la etiqueta' : '100 g', icono: '🛒', cat: 'linea', alergenos: leerAlergenos(x.allergens_tags), trazas: leerAlergenos(x.traces_tags), chile: String(x.code).startsWith('780') };
 }
 
 export async function buscarEnLinea(texto) {
